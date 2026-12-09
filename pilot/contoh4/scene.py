@@ -21,20 +21,23 @@ import bpy  # noqa: E402
 import charlib as C  # noqa: E402
 
 W, H, FPS = 1440, 2560, 24
-WOOD = (0.40, 0.25, 0.13)
-WOOD_LIGHT = (0.55, 0.36, 0.19)
-TEAL = (0.13, 0.38, 0.33)
-TEAL_DARK = (0.11, 0.33, 0.29)
-PAPER = (0.96, 0.95, 0.92)
-NOTE_YELLOW = (0.98, 0.90, 0.55)
+# VIVID palette revision (user, 2026-12-10: "warna lebih hidup lagi") —
+# deeper saturation everywhere, warmer wood, bolder character colours;
+# skin tones only warmed a touch so faces stay natural.
+WOOD = (0.52, 0.26, 0.10)
+WOOD_LIGHT = (0.68, 0.40, 0.16)
+TEAL = (0.02, 0.45, 0.38)
+TEAL_DARK = (0.01, 0.36, 0.31)
+PAPER = (0.98, 0.96, 0.90)
+NOTE_YELLOW = (1.0, 0.82, 0.28)
 INK = (0.15, 0.13, 0.12)
-INK_BLUE = (0.10, 0.15, 0.45)
+INK_BLUE = (0.05, 0.12, 0.75)
 
 
 def lights():
-    C.sun((5, 7, 11), 2.4, color=(1.0, 0.93, 0.82))
-    C.area((-6, 9, 5), (0, 0, 1.2), 620, 8.0, (1.0, 0.90, 0.75))
-    C.area((6, 5, 3), (0, 0, 1.2), 200, 6.0, (1.0, 0.85, 0.65))
+    C.sun((5, 7, 11), 3.0, color=(1.0, 0.90, 0.74))
+    C.area((-6, 9, 5), (0, 0, 1.2), 780, 8.0, (1.0, 0.87, 0.68))
+    C.area((6, 5, 3), (0, 0, 1.2), 280, 6.0, (1.0, 0.82, 0.58))
 
 
 def text_flat(body, loc, size, color=INK, bold=True):
@@ -68,27 +71,27 @@ def text_flat(body, loc, size, color=INK, bold=True):
 
 def money_stack(loc, rot_z=0.0):
     g = C.box('MoneyStack', loc, (0.30, 0.20, 0.045),
-              C.mat('Money', (0.50, 0.72, 0.42), 0.7), rot=(0, 0, rot_z))
+              C.mat('Money', (0.25, 0.80, 0.30), 0.7), rot=(0, 0, rot_z))
     C.box('MoneyBand', loc, (0.10, 0.205, 0.048),
-          C.mat('MoneyBand', (0.85, 0.80, 0.60), 0.7), rot=(0, 0, rot_z))
+          C.mat('MoneyBand', (0.98, 0.85, 0.45), 0.7), rot=(0, 0, rot_z))
     return g
 
 
 def warung():
     """Warm coffee-stall interior. Returns refs to key props."""
     R = {}
-    C.stage((0.42, 0.28, 0.15))
+    C.stage((0.55, 0.32, 0.14))
     C.box('BackWall', (0, -3.4, 4.0), (18, 0.3, 8), C.mat('WallTeal', TEAL, 0.95))
-    C.box('Wainscot', (0, -3.22, 0.55), (18, 0.34, 1.1), C.mat('WoodDark', (0.30, 0.18, 0.09), 0.9))
+    C.box('Wainscot', (0, -3.22, 0.55), (18, 0.34, 1.1), C.mat('WoodDark', (0.40, 0.20, 0.07), 0.9))
     C.box('SideWallL', (-6.4, 1.0, 4.0), (0.3, 12, 8), C.mat('WallTealD', TEAL_DARK, 0.95))
     C.box('SideWallR', (6.4, 1.0, 4.0), (0.3, 12, 8), C.mat('WallTealD2', TEAL_DARK, 0.95))
     # banner sign (decorative blocks, no text)
-    C.box('Banner', (0, -3.2, 5.3), (3.8, 0.06, 0.85), C.mat('Banner', (0.85, 0.35, 0.15), 0.7))
-    C.box('BannerIn', (0, -3.16, 5.3), (3.4, 0.06, 0.55), C.mat('BannerIn', (0.97, 0.90, 0.72), 0.7))
+    C.box('Banner', (0, -3.2, 5.3), (3.8, 0.06, 0.85), C.mat('Banner', (0.95, 0.30, 0.06), 0.7))
+    C.box('BannerIn', (0, -3.16, 5.3), (3.4, 0.06, 0.55), C.mat('BannerIn', (1.0, 0.88, 0.60), 0.7))
     # shelves + jars on the back wall
     shelf_m = C.mat('Shelf', WOOD, 0.85)
-    jar_cols = [(0.85, 0.30, 0.20), (0.30, 0.55, 0.75), (0.90, 0.65, 0.25),
-                (0.45, 0.70, 0.40), (0.75, 0.35, 0.55)]
+    jar_cols = [(0.95, 0.22, 0.10), (0.10, 0.45, 0.95), (1.0, 0.70, 0.05),
+                (0.15, 0.75, 0.30), (0.90, 0.25, 0.60)]
     for si, sz in enumerate((3.05, 3.85)):
         C.box('Shelf%d' % si, (-1.8, -3.12, sz), (3.6, 0.5, 0.06), shelf_m)
         for i in range(5):
@@ -96,7 +99,7 @@ def warung():
             C.cyl('Jar%d_%d' % (si, i), (-3.15 + i * 0.68, -3.12, sz + 0.20),
                   0.11, 0.34, jm)
             C.cyl('JarLid%d_%d' % (si, i), (-3.15 + i * 0.68, -3.12, sz + 0.39),
-                  0.115, 0.04, C.mat('Lid', (0.25, 0.18, 0.12), 0.6))
+                  0.115, 0.04, C.mat('Lid', (0.35, 0.20, 0.08), 0.6))
     # menu board with chalk lines
     C.box('MenuBoard', (2.9, -3.18, 3.6), (2.4, 0.07, 1.3), C.mat('Board', (0.16, 0.12, 0.09), 0.9))
     for i in range(4):
@@ -106,24 +109,24 @@ def warung():
     for i, lx in enumerate((-2.2, 0.0, 2.2)):
         C.cyl('Cord%d' % i, (lx, 0.6, 5.6), 0.02, 1.6, C.mat('Cord', (0.10, 0.08, 0.06), 0.8))
         C.cone('Shade%d' % i, (lx, 0.6, 4.72), 0.36, 0.10, 0.32,
-               C.mat('Shade', (0.95, 0.55, 0.15), 0.5))
+               C.mat('Shade', (1.0, 0.50, 0.05), 0.5))
         C.sphere('Bulb%d' % i, (lx, 0.6, 4.58), (0.07, 0.07, 0.07),
-                 C.mat('Bulb', (1.0, 0.85, 0.55), 0.2))
-        C.point((lx, 0.6, 4.35), 55, (1.0, 0.78, 0.50))
+                 C.mat('Bulb', (1.0, 0.80, 0.40), 0.2))
+        C.point((lx, 0.6, 4.35), 80, (1.0, 0.72, 0.38))
     # counter
     C.box('Counter', (0, 0.55, 0.51), (5.6, 1.0, 1.02), C.mat('Counter', WOOD, 0.85))
-    C.box('CounterPanel', (0, 1.06, 0.50), (5.0, 0.06, 0.70), C.mat('CounterD', (0.30, 0.18, 0.09), 0.9))
+    C.box('CounterPanel', (0, 1.06, 0.50), (5.0, 0.06, 0.70), C.mat('CounterD', (0.40, 0.20, 0.07), 0.9))
     C.box('CounterTop', (0, 0.55, 1.055), (5.9, 1.25, 0.07), C.mat('CounterTop', WOOD_LIGHT, 0.7))
     # stools in front of the counter
     for i, sx in enumerate((-1.8, 0.0, 1.8)):
         C.cyl('StoolSeat%d' % i, (sx, 1.95, 0.78), 0.26, 0.07, C.mat('Stool', WOOD_LIGHT, 0.7))
-        C.cyl('StoolLeg%d' % i, (sx, 1.95, 0.39), 0.05, 0.75, C.mat('StoolLeg', (0.25, 0.18, 0.12), 0.8))
+        C.cyl('StoolLeg%d' % i, (sx, 1.95, 0.39), 0.05, 0.75, C.mat('StoolLeg', (0.35, 0.20, 0.08), 0.8))
     # cups on the counter
-    for i, (cx, cc) in enumerate((( -1.6, (0.95, 0.95, 0.95)), (-1.35, (0.85, 0.25, 0.20)),
+    for i, (cx, cc) in enumerate((( -1.6, (0.95, 0.95, 0.95)), (-1.35, (0.95, 0.12, 0.08)),
                                   (2.1, (0.95, 0.95, 0.95)))):
         C.cyl('Cup%d' % i, (cx, 0.75, 1.135), 0.055, 0.09, C.mat('Cup%d' % i, cc, 0.4))
     # cash drawer unit on the counter (in front of the cashier spot x=0.85)
-    C.box('Drawer', (0.85, 0.38, 1.13), (0.95, 0.55, 0.16), C.mat('DrawerM', (0.25, 0.22, 0.20), 0.6))
+    C.box('Drawer', (0.85, 0.38, 1.13), (0.95, 0.55, 0.16), C.mat('DrawerM', (0.16, 0.35, 0.38), 0.6))
     C.box('DrawerHandle', (0.85, 0.665, 1.13), (0.30, 0.03, 0.035), C.mat('Handle', (0.65, 0.60, 0.55), 0.35))
     money_stack((0.66, 0.34, 1.235), 0.08)
     money_stack((1.04, 0.34, 1.235), -0.06)
@@ -144,20 +147,20 @@ def warung():
 
 # ---------------------------------------------------------------- characters
 def dodi():
-    return C.build_chibi('D', skin=(0.96, 0.76, 0.60), shirt=(0.16, 0.45, 0.55),
-                         pants=(0.20, 0.22, 0.30), hair=(0.10, 0.07, 0.05),
-                         hair_style='cap', apron=(0.93, 0.88, 0.78))
+    return C.build_chibi('D', skin=(0.97, 0.75, 0.56), shirt=(0.04, 0.32, 0.95),
+                         pants=(0.13, 0.16, 0.38), hair=(0.10, 0.07, 0.05),
+                         hair_style='cap', apron=(0.98, 0.90, 0.70))
 
 
 def rahman():
-    return C.build_chibi('R', skin=(0.88, 0.65, 0.47), shirt=(0.45, 0.30, 0.16),
-                         pants=(0.25, 0.20, 0.16), hair=(0.62, 0.60, 0.58),
+    return C.build_chibi('R', skin=(0.90, 0.64, 0.44), shirt=(0.80, 0.30, 0.08),
+                         pants=(0.30, 0.20, 0.12), hair=(0.62, 0.60, 0.58),
                          hair_style='cap', mustache=True, torso_scale=1.18)
 
 
 def sari():
-    return C.build_chibi('S', skin=(0.97, 0.78, 0.62), shirt=(0.85, 0.45, 0.55),
-                         pants=(0.55, 0.35, 0.40), hair=(0.25, 0.13, 0.08),
+    return C.build_chibi('S', skin=(0.97, 0.77, 0.59), shirt=(0.96, 0.22, 0.48),
+                         pants=(0.45, 0.15, 0.45), hair=(0.25, 0.13, 0.08),
                          hair_style='long')
 
 
@@ -186,7 +189,16 @@ def cam_push(loc_a, loc_b, target, frames, lens=55):
 
 
 def base(sc):
-    C.setup_world(sc, (0.32, 0.23, 0.16), 0.7)
+    C.setup_world(sc, (0.38, 0.24, 0.13), 0.9)
+    # Vivid grade: AgX (Blender 4.2 default) washes saturation out; Filmic
+    # with a punchy look keeps the warm warung colours alive on phone screens.
+    try:
+        vs = sc.view_settings
+        vs.view_transform = 'Filmic'
+        vs.look = 'Medium High Contrast'
+        vs.exposure = 0.1
+    except Exception:
+        pass
     R = warung()
     lights()
     return R
@@ -300,7 +312,7 @@ def s07_fired(sc, F):
     C.apply_expression(D, 'sedih', 1)
     C.key(D['head'], 1, rot=(-0.28, 0, 0))
     bag = C.box('Bag', (-2.25, 1.05, 0.62), (0.42, 0.22, 0.55),
-                C.mat('BagM', (0.30, 0.22, 0.35), 0.8))
+                C.mat('BagM', (0.45, 0.15, 0.55), 0.8))
     pose_arm(D, 'L', (0.30, 0, 0.30), (0.25, 0, 0))
     R = place(rahman(), 1.45, 2.15, 0.55)
     C.apply_expression(R, 'kesal', 1)
