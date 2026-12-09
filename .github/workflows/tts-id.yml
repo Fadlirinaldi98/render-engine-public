@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - name: Validate slug
         run: |
           if ! echo "${{ inputs.slug }}" | grep -qE '^[A-Za-z0-9-]+$'; then
