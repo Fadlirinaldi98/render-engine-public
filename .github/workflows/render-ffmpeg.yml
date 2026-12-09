@@ -48,6 +48,13 @@ jobs:
             exit 1
           fi
 
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -n1
+          ffprobe -version | head -n1
+
       - name: Download inputs
         run: |
           curl -fL --retry 3 -o visual_in "${{ inputs.visual_url }}"
