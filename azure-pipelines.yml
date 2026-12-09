@@ -1,0 +1,67 @@
+# Azure Pipelines — jalur cadangan render gratis (proyek publik: 10 job paralel, menit tanpa batas)
+# Jalankan manual dari Azure DevOps: Pipelines -> render-engine -> Run pipeline, isi parameternya.
+# Hasil keluar sebagai pipeline artifact bernama sesuai slug.
+
+trigger: none
+pr: none
+
+parameters:
+  - name: slug
+    displayName: "Output name (letters, numbers, dashes)"
+    type: string
+    default: video-001
+  - name: visual_url
+    displayName: "URL of visual: video (mp4/mov) or image (jpg/png)"
+    type: string
+    default: ""
+  - name: audio_url
+    displayName: "URL of audio: narration/music (mp3/wav/m4a)"
+    type: string
+    default: ""
+  - name: format
+    displayName: "Output format"
+    type: string
+    default: long-1080p
+    values:
+      - long-1080p
+      - short-2k
+      - short-1080p
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+
+  - script: |
+      if ! echo "${{ parameters.slug }}" | grep -qE '^[A-Za-z0-9-]+$'; then
+        echo "Slug may only contain letters, numbers and dashes." >&2
+        exit 1
+      fi
+    displayName: Validate slug
+
+  - script: |
+      sudo apt-get update
+      sudo apt-get install -y ffmpeg
+      ffmpeg -version | head -n1
+      ffprobe -version | head -n1
+    displayName: Install ffmpeg
+
+  - script: |
+      curl -fL --retry 3 -o visual_in "${{ parameters.visual_url }}"
+      curl -fL --retry 3 -o audio_in "${{ parameters.audio_url }}"
+      ls -lh visual_in audio_in
+    displayName: Download inputs
+
+  - script: |
+      chmod +x scripts/render.sh
+      bash scripts/render.sh visual_in audio_in "${{ parameters.format }}" "${{ parameters.slug }}.mp4"
+      ls -lh "${{ parameters.slug }}.mp4"
+    displayName: Render
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publish result artifact
+    inputs:
+      targetPath: "$(Build.SourcesDirectory)/${{ parameters.slug }}.mp4"
+      artifact: "${{ parameters.slug }}"
+      publishLocation: pipeline
