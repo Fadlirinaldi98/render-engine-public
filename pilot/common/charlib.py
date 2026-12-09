@@ -330,6 +330,154 @@ def burst_particles(parent, n, origin, targets, material, seed=7, r=0.045):
     return parts
 
 
+# ---------------------------------------------------------------- chibi
+# Garis Pustaka style: huge round head, tiny body, FLAT 2D-style face features
+# (dot/line eyes, small mouth) floating just in front of the face surface.
+# Expressions swap brow angle/height, eye openness, mouth variant and sweat
+# drops via keyframes — no lip-sync, minimal body acting.
+CHIBI_EXPRESSIONS = {
+    'senyum':       dict(brow_dz=0.012, brow_rot=0.0,   eye=1.0,  mouth='smile',   sweat=False, cheek=1.15),
+    'senyum_lebar': dict(brow_dz=0.020, brow_rot=0.0,   eye=0.12, mouth='smile',   sweat=False, cheek=1.30),
+    'lega':         dict(brow_dz=0.018, brow_rot=0.10,  eye=0.15, mouth='smile',   sweat=False, cheek=1.20),
+    'tenang':       dict(brow_dz=0.006, brow_rot=0.05,  eye=0.80, mouth='smile',   sweat=False, cheek=1.00),
+    'datar':        dict(brow_dz=-0.008, brow_rot=0.0,  eye=0.55, mouth='flat',    sweat=False, cheek=0.90),
+    'kesal':        dict(brow_dz=-0.020, brow_rot=-0.38, eye=0.60, mouth='frown',  sweat=False, cheek=0.90),
+    'curiga':       dict(brow_dz=0.010, brow_rot=-0.18, eye=0.55, mouth='flat',    sweat=False, cheek=0.90),
+    'sedih':        dict(brow_dz=0.016, brow_rot=0.32,  eye=0.50, mouth='frown',   sweat=False, cheek=0.90),
+    'menyesal':     dict(brow_dz=0.020, brow_rot=0.30,  eye=0.45, mouth='flat',    sweat=False, cheek=0.85),
+    'kaget':        dict(brow_dz=0.050, brow_rot=0.12,  eye=1.30, mouth='open',    sweat=False, cheek=1.00),
+    'panik':        dict(brow_dz=0.045, brow_rot=0.28,  eye=1.25, mouth='small_o', sweat=True,  cheek=1.00),
+}
+
+
+def _arc_pts(cx, cy, cz, r, dip, n=5):
+    """n points along a shallow arc in the X-Z plane; dip>0 sags the middle
+    down (smile), dip<0 arches it up (frown)."""
+    pts = []
+    for i in range(n):
+        t = -1.0 + 2.0 * i / (n - 1)
+        pts.append((cx + r * t, cy, cz - dip * (1.0 - t * t)))
+    return pts
+
+
+def build_chibi(tag='A', skin=(0.96, 0.76, 0.60), shirt=(0.20, 0.50, 0.70),
+                pants=(0.22, 0.24, 0.32), hair=(0.12, 0.08, 0.05),
+                hair_style='cap', mustache=False, apron=None, torso_scale=1.0):
+    """Chibi character ~2.24 units tall, feet at z=0, faces +Y.
+    Returns dict like build_human plus 'mouths' {name: [objs]}, 'sweat',
+    and 'expr_base' with the neutral scales/positions expressions start from.
+    """
+    skin_m = mat(tag + 'Skin', skin, 0.55)
+    shirt_m = mat(tag + 'Shirt', shirt, 0.85)
+    pants_m = mat(tag + 'Pants', pants, 0.9)
+    hair_m = mat(tag + 'Hair', hair, 0.9)
+    dark_m = mat(tag + 'FaceDark', (0.10, 0.07, 0.06), 0.5)
+    mouth_m = mat(tag + 'Mouth', (0.40, 0.10, 0.10), 0.5)
+    cheek_m = mat(tag + 'Cheek', (0.98, 0.60, 0.50), 0.6)
+    shoe_m = mat(tag + 'Shoe', (0.10, 0.10, 0.12), 0.7)
+    sweat_m = mat(tag + 'Sweat', (0.45, 0.75, 1.0), 0.25)
+    P = {}
+    root = mk_empty(tag + 'Chibi', None, (0, 0, 0))
+    P['root'] = root
+    for side, sx in (('L', -1), ('R', 1)):
+        hip = mk_empty(tag + 'Hip' + side, root, (0.16 * sx, 0, 0.56))
+        cyl(tag + 'Thigh' + side, (0, 0, -0.14), 0.095, 0.28, pants_m, parent=hip)
+        knee = mk_empty(tag + 'Knee' + side, hip, (0, 0, -0.28))
+        cyl(tag + 'Shin' + side, (0, 0, -0.12), 0.080, 0.24, pants_m, parent=knee)
+        box(tag + 'Shoe' + side, (0, 0.05, -0.265), (0.17, 0.30, 0.10), shoe_m, parent=knee)
+    ts = torso_scale
+    P['torso'] = sphere(tag + 'Torso', (0, 0, 0.95), (0.40 * ts, 0.28 * ts, 0.42 * ts),
+                        shirt_m, parent=root)
+    if apron is not None:
+        box(tag + 'Apron', (0, 0.265 * ts, 0.92), (0.52, 0.045, 0.56),
+            mat(tag + 'ApronM', apron, 0.8), parent=root)
+    cyl(tag + 'Neck', (0, 0, 1.28), 0.10, 0.20, skin_m, parent=root)
+    head = mk_empty(tag + 'Head', root, (0, 0, 1.34))
+    P['head'] = head
+    P['skull'] = sphere(tag + 'Skull', (0, 0, 0.32), (0.60, 0.55, 0.62), skin_m, parent=head)
+    if hair_style == 'long':
+        sphere(tag + 'HairTop', (0, -0.07, 0.42), (0.635, 0.585, 0.65), hair_m, parent=head)
+        sphere(tag + 'HairBack', (0, -0.36, 0.02), (0.56, 0.30, 0.52), hair_m, parent=head)
+    else:  # 'cap' / 'gray' (gray is just the hair colour passed in)
+        sphere(tag + 'HairTop', (0, -0.07, 0.42), (0.635, 0.585, 0.65), hair_m, parent=head)
+    P['eyes'] = []
+    P['pupils'] = []  # white highlight dots; scaled together with the eyes
+    P['brows'] = []
+    P['cheeks'] = []
+    for side, sx in (('L', -1), ('R', 1)):
+        e = sphere(tag + 'Eye' + side, (0.21 * sx, 0.515, 0.38),
+                   (0.055, 0.022, 0.088), dark_m, parent=head)
+        hl = sphere(tag + 'Hi' + side, (0.195 * sx, 0.532, 0.435),
+                    (0.020, 0.010, 0.028), mat(tag + 'HiM', (0.99, 0.99, 0.99), 0.3), parent=head)
+        b = box(tag + 'Brow' + side, (0.21 * sx, 0.462, 0.585),
+                (0.17, 0.032, 0.040), hair_m, parent=head)
+        c = sphere(tag + 'Cheek' + side, (0.37 * sx, 0.43, 0.24),
+                   (0.105, 0.030, 0.070), cheek_m, parent=head)
+        sphere(tag + 'Ear' + side, (0.585 * sx, 0, 0.30),
+               (0.050, 0.090, 0.120), skin_m, parent=head)
+        P['eyes'].append(e)
+        P['pupils'].append(hl)
+        P['brows'].append(b)
+        P['cheeks'].append(c)
+    mouths = {}
+    smile = [sphere(tag + 'Smile%d' % i, p, (0.023, 0.023, 0.023), mouth_m, parent=head)
+             for i, p in enumerate(_arc_pts(0, 0.535, 0.125, 0.088, 0.050))]
+    frown = [sphere(tag + 'Frown%d' % i, p, (0.023, 0.023, 0.023), mouth_m, parent=head)
+             for i, p in enumerate(_arc_pts(0, 0.545, 0.125, 0.088, -0.050))]
+    mouths['smile'] = smile
+    mouths['frown'] = frown
+    mouths['flat'] = [box(tag + 'MouthFlat', (0, 0.535, 0.130), (0.12, 0.018, 0.030),
+                          mouth_m, parent=head)]
+    mouths['open'] = [sphere(tag + 'MouthOpen', (0, 0.530, 0.115), (0.052, 0.020, 0.068),
+                             mouth_m, parent=head)]
+    mouths['small_o'] = [sphere(tag + 'MouthO', (0, 0.532, 0.120), (0.034, 0.018, 0.036),
+                                mouth_m, parent=head)]
+    P['mouths'] = mouths
+    if mustache:
+        P['mustache'] = box(tag + 'Mustache', (0, 0.552, 0.238), (0.27, 0.035, 0.055),
+                            mat(tag + 'Stache', (0.55, 0.53, 0.50), 0.9), parent=head)
+    P['sweat'] = [sphere(tag + 'SweatL', (-0.56, 0.30, 0.52), (0.045, 0.030, 0.070),
+                         sweat_m, parent=head),
+                  sphere(tag + 'SweatR', (0.56, 0.30, 0.52), (0.045, 0.030, 0.070),
+                         sweat_m, parent=head)]
+    P['armL'] = _limb(root, (-0.42, 0, 1.22), 0.30, 0.26, 0.088, shirt_m, skin_m, tag + 'L')
+    P['armR'] = _limb(root, (0.42, 0, 1.22), 0.30, 0.26, 0.088, shirt_m, skin_m, tag + 'R')
+    base = {'eyes': [tuple(o.scale) for o in P['eyes']],
+            'pupils': [tuple(o.scale) for o in P['pupils']],
+            'brows': [tuple(o.location) for o in P['brows']],
+            'cheeks': [tuple(o.scale) for o in P['cheeks']],
+            'mouths': {k: [tuple(o.scale) for o in v] for k, v in mouths.items()},
+            'sweat': [tuple(o.scale) for o in P['sweat']]}
+    P['expr_base'] = base
+    apply_expression(P, 'senyum', frame=1)
+    return P
+
+
+def apply_expression(P, expr, frame=1):
+    """Set a chibi facial expression at `frame` (keyframes, so a scene can
+    change expression mid-shot by calling again at a later frame)."""
+    cfg = CHIBI_EXPRESSIONS[expr]
+    base = P['expr_base']
+    for o, bs in zip(P['eyes'], base['eyes']):
+        key(o, frame, scale=(bs[0], bs[1], bs[2] * cfg['eye']))
+    for o, bs in zip(P['pupils'], base['pupils']):
+        key(o, frame, scale=(bs[0], bs[1], bs[2] * cfg['eye']))
+    for o, bl in zip(P['brows'], base['brows']):
+        sx = -1 if bl[0] < 0 else 1
+        key(o, frame, loc=(bl[0], bl[1], bl[2] + cfg['brow_dz']),
+            rot=(0, cfg['brow_rot'] * sx, 0))
+    for o, bs in zip(P['cheeks'], base['cheeks']):
+        f = cfg['cheek']
+        key(o, frame, scale=(bs[0] * f, bs[1], bs[2] * f))
+    for name, objs in P['mouths'].items():
+        for o, bs in zip(objs, base['mouths'][name]):
+            f = 1.0 if name == cfg['mouth'] else 0.001
+            key(o, frame, scale=(bs[0] * f, bs[1] * f, bs[2] * f))
+    for o, bs in zip(P['sweat'], base['sweat']):
+        f = 1.0 if cfg['sweat'] else 0.001
+        key(o, frame, scale=(bs[0] * f, bs[1] * f, bs[2] * f))
+
+
 # ---------------------------------------------------------------- rendering
 def render_segment(project_dir, idx, dur_s, build_fn, width, height, fps, line=None):
     """Clear scene, build one segment, render frames, encode to mp4, clean frames."""
