@@ -1,0 +1,78 @@
+name: Render Video (ffmpeg)
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Output name (letters, numbers, dashes)"
+        required: true
+        type: string
+      visual_url:
+        description: "URL of visual: video (mp4/mov) or image (jpg/png)"
+        required: true
+        type: string
+      audio_url:
+        description: "URL of audio: narration/music (mp3/wav/m4a)"
+        required: true
+        type: string
+      format:
+        description: "Output format"
+        required: true
+        type: choice
+        options:
+          - long-1080p
+          - short-2k
+          - short-1080p
+        default: long-1080p
+      make_release:
+        description: "Also publish result as a GitHub Release"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate slug
+        run: |
+          if ! echo "${{ inputs.slug }}" | grep -qE '^[A-Za-z0-9-]+$'; then
+            echo "Slug may only contain letters, numbers and dashes." >&2
+            exit 1
+          fi
+
+      - name: Download inputs
+        run: |
+          curl -fL --retry 3 -o visual_in "${{ inputs.visual_url }}"
+          curl -fL --retry 3 -o audio_in "${{ inputs.audio_url }}"
+          ls -lh visual_in audio_in
+
+      - name: Render
+        run: |
+          chmod +x scripts/render.sh
+          bash scripts/render.sh visual_in audio_in "${{ inputs.format }}" "${{ inputs.slug }}.mp4"
+          ls -lh "${{ inputs.slug }}.mp4"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.slug }}
+          path: ${{ inputs.slug }}.mp4
+          retention-days: 7
+
+      - name: Publish release
+        if: ${{ inputs.make_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.slug }}" "${{ inputs.slug }}.mp4" \
+            --title "${{ inputs.slug }}" \
+            --notes "Rendered by Render Video (ffmpeg) workflow, format ${{ inputs.format }}." \
+          || gh release upload "${{ inputs.slug }}" "${{ inputs.slug }}.mp4" --clobber
