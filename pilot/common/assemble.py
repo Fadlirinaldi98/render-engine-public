@@ -40,6 +40,28 @@ def ass_time(t):
     return '%d:%02d:%05.2f' % (h, m, s)
 
 
+def ass_escape(text):
+    return text.replace('\\', '').replace('{', '').replace('}', '').replace('\n', ' ')
+
+
+def fallback_words(line):
+    """Distribute a line's words across its duration by character length.
+    Used when TTS word timings are unavailable."""
+    toks = line['text'].split()
+    d = float(line.get('duration', 0)) or 3.0
+    if not toks:
+        return []
+    weights = [len(t) + 1 for t in toks]
+    tot = float(sum(weights))
+    out = []
+    acc = 0.0
+    for tok, wgt in zip(toks, weights):
+        dur = d * (wgt / tot)
+        out.append({'w': tok, 's': acc, 'e': acc + dur})
+        acc += dur
+    return out
+
+
 def main():
     project = sys.argv[1]
     with open(os.path.join(project, 'config.json')) as f:
@@ -118,21 +140,40 @@ def main():
     else:
         run(['ffmpeg', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '%.3f' % total, mix_wav])
 
-    # ---- 5. subtitles (ASS, Poppins Bold)
+    # ---- 5. subtitles (ASS, Poppins Bold) — sentence mode or karaoke mode
     vf = []
     if lines:
         ass_path = os.path.join(tmp, 'subs.ass')
-        font_size = cfg.get('subtitle_size', 56)
-        margin_v = cfg.get('subtitle_margin_v', 120)
+        karaoke = cfg.get('subtitle_mode') == 'karaoke'
         with open(ass_path, 'w', encoding='utf-8') as f:
             f.write('[Script Info]\nScriptType: v4.00+\nPlayResX: %d\nPlayResY: %d\n\n' % (W, H))
             f.write('[V4+ Styles]\n')
             f.write('Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n')
-            f.write('Style: Main,Poppins,%d,&H00FFFFFF,&H000000FF,&H00101010,&H64000000,-1,0,0,0,100,100,0,0,1,4,0,2,60,60,%d,1\n\n' % (font_size, margin_v))
+            if karaoke:
+                ksize = int(cfg.get('karaoke_size', 118))
+                kmv = int(cfg.get('karaoke_margin_v', 620))
+                koutline = int(cfg.get('karaoke_outline', max(6, ksize // 14)))
+                f.write('Style: Karaoke,Poppins,%d,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,%d,0,2,40,40,%d,1\n\n'
+                        % (ksize, koutline, kmv))
+            else:
+                font_size = cfg.get('subtitle_size', 56)
+                margin_v = cfg.get('subtitle_margin_v', 120)
+                f.write('Style: Main,Poppins,%d,&H00FFFFFF,&H000000FF,&H00101010,&H64000000,-1,0,0,0,100,100,0,0,1,4,0,2,60,60,%d,1\n\n' % (font_size, margin_v))
             f.write('[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n')
             for i, s in enumerate(scenes):
-                if s.get('line') is not None:
-                    txt = lines[s['line']]['text'].replace('\n', ' ')
+                if s.get('line') is None:
+                    continue
+                line = lines[s['line']]
+                if karaoke:
+                    words = line.get('words') or fallback_words(line)
+                    for w in words:
+                        gs = starts[i] + float(w['s'])
+                        ge = starts[i] + max(float(w['e']), float(w['s']) + 0.14)
+                        txt = '{\\fscx135\\fscy135\\t(0,160,\\fscx100\\fscy100)}%s' % ass_escape(w['w'])
+                        f.write('Dialogue: 0,%s,%s,Karaoke,,0,0,0,,%s\n'
+                                % (ass_time(gs), ass_time(ge), txt))
+                else:
+                    txt = line['text'].replace('\n', ' ')
                     f.write('Dialogue: 0,%s,%s,Main,,0,0,0,,%s\n' % (ass_time(starts[i]), ass_time(starts[i] + s['duration']), txt))
         vf.append("ass='%s':fontsdir='%s'" % (ass_path, FONT_DIR))
 
