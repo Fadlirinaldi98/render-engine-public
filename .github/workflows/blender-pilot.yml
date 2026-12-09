@@ -1,0 +1,104 @@
+name: Blender Pilot (3D reference-standard examples)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pilot/**'
+      - '.github/workflows/blender-pilot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read active project
+        id: proj
+        run: |
+          P=$(python3 -c "import json;print(json.load(open('pilot/active.json'))['project'])")
+          echo "project=$P" >> "$GITHUB_OUTPUT"
+          echo "Active project: $P"
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg curl xz-utils
+          ffmpeg -version | head -n1
+
+      - name: Install Blender 4.2.3
+        run: |
+          curl -fL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-4.2.3-linux-x64 blender-dist
+          ./blender-dist/blender --version
+
+      - name: Install Poppins fonts
+        run: |
+          mkdir -p ~/.fonts
+          curl -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+          curl -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
+          curl -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
+          ls -lh ~/.fonts
+
+      - name: Install edge-tts
+        run: |
+          pip install --quiet edge-tts
+          edge-tts --list-voices | grep -i "Ardi" || true
+
+      - name: TTS narration (if narration.txt exists)
+        run: |
+          P=${{ steps.proj.outputs.project }}
+          if [ -f "pilot/$P/narration.txt" ]; then
+            python3 pilot/common/tts.py "pilot/$P"
+          else
+            echo "No narration.txt for $P - skipping TTS"
+          fi
+
+      - name: Prep footage (if prep.py exists)
+        run: |
+          P=${{ steps.proj.outputs.project }}
+          if [ -f "pilot/$P/prep.py" ]; then
+            python3 "pilot/$P/prep.py" "pilot/$P"
+          else
+            echo "No prep.py for $P - skipping"
+          fi
+
+      - name: Blender render segments
+        run: |
+          P=${{ steps.proj.outputs.project }}
+          ./blender-dist/blender -b -noaudio --python "pilot/$P/scene.py" -- "pilot/$P"
+
+      - name: Assemble final video
+        run: |
+          P=${{ steps.proj.outputs.project }}
+          python3 pilot/common/assemble.py "pilot/$P"
+          ls -lh "pilot/$P/out/"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.proj.outputs.project }}-final
+          path: |
+            pilot/${{ steps.proj.outputs.project }}/out/*.mp4
+            pilot/${{ steps.proj.outputs.project }}/scenes.json
+            pilot/${{ steps.proj.outputs.project }}/licenses.json
+            pilot/${{ steps.proj.outputs.project }}/durations.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          P=${{ steps.proj.outputs.project }}
+          F=$(ls pilot/$P/out/*.mp4 | head -n1)
+          gh release create "pilot-$P" "$F" --title "pilot-$P" \
+            --notes "Blender 3D pilot render: $P" \
+          || gh release upload "pilot-$P" "$F" --clobber
