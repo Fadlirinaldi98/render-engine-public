@@ -1,0 +1,119 @@
+name: Kids 3D Slate 01 (parallel per-shot Blender)
+
+# User order 2026-12-10: all 8 kids channels upload today, genuine 3D only.
+# Matrix: one job per (video, shot-range of ~36s) -> assemble job per video
+# publishes silent shot mp4s as a Release; narration/subtitles are muxed
+# locally from the already-final TTS so scripts/audio stay out of this repo.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'kids3d/**'
+      - '.github/workflows/kids-3d.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      videos: ${{ steps.m.outputs.videos }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          python3 - <<'PY'
+          import json, os
+          man = json.load(open('kids3d/manifest.json'))
+          jobs, vids = [], []
+          for v in man['videos']:
+              vids.append(v['slug'])
+              # group shots into ~36s ranges
+              start, acc = 0, 0.0
+              for i, s in enumerate(v['shots']):
+                  acc += s['dur']
+                  if acc >= 36 or i == len(v['shots']) - 1:
+                      jobs.append({'slug': v['slug'], 'start': start, 'end': i})
+                      start, acc = i + 1, 0.0
+          print('matrix jobs:', len(jobs), 'videos:', len(vids))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('matrix=' + json.dumps({'include': jobs}) + '\n')
+              f.write('videos=' + json.dumps(vids) + '\n')
+          PY
+
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.prep.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg curl xz-utils libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxrender1 libxrandr2 libxfixes3 libxcursor1 libxinerama1 libglib2.0-0 libfontconfig1 libxxf86vm1
+      - name: Cache Blender
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: blender-dist
+          key: blender-4.2.3-linux-x64
+      - name: Install Blender 4.2.3
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          curl -fL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-4.2.3-linux-x64 blender-dist
+      - name: Install Poppins Bold
+        run: |
+          mkdir -p ~/.fonts
+          curl -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+      - name: Render shots
+        env:
+          SHOT_ONLY: ${{ matrix.start }}-${{ matrix.end }}
+        run: |
+          ./blender-dist/blender -b -noaudio --python kids3d/scene.py -- kids3d/manifest.json ${{ matrix.slug }}
+          ls -lh kids3d/out/${{ matrix.slug }}/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.slug }}-${{ matrix.start }}-${{ matrix.end }}
+          path: kids3d/out/${{ matrix.slug }}/*.mp4
+          retention-days: 3
+
+  publish:
+    needs: [prep, render]
+    if: always() && needs.render.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: ${{ fromJSON(needs.prep.outputs.videos) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shots-${{ matrix.slug }}-*
+          path: dl
+          merge-multiple: true
+      - name: Zip shots and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls dl | wc -l
+          EXPECT=$(python3 -c "import json;m=json.load(open('kids3d/manifest.json'));print(len([v for v in m['videos'] if v['slug']=='${{ matrix.slug }}'][0]['shots']))")
+          GOT=$(ls dl/*.mp4 | wc -l)
+          echo "shots got=$GOT expect=$EXPECT"
+          zip -q -j ${{ matrix.slug }}-shots.zip dl/*.mp4
+          gh release create "kids3d-${{ matrix.slug }}" ${{ matrix.slug }}-shots.zip \
+            --title "kids3d-${{ matrix.slug }}" \
+            --notes "Slate 01 genuine-3D shots $GOT/$EXPECT for ${{ matrix.slug }}" \
+          || gh release upload "kids3d-${{ matrix.slug }}" ${{ matrix.slug }}-shots.zip --clobber
