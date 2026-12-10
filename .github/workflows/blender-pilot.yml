@@ -1,5 +1,12 @@
 name: Blender Pilot (3D reference-standard examples)
 
+# Parallel-segment rendering (user decision 2026-12-10): the old single-job
+# workflow died twice on the 300-minute timeout (contoh1 run #7, contoh4 runs
+# #15/#16) because one runner cannot finish ~1,300 frames at 1440x2560.
+# Now: prep job (TTS + prep + segment ranges) -> matrix of render jobs, each
+# rendering only its segment range via SEG_ONLY in charlib.render_segment ->
+# assemble job merges all segment files and publishes the Release.
+
 on:
   push:
     branches: [main]
@@ -12,9 +19,12 @@ permissions:
   contents: write
 
 jobs:
-  render:
+  prep:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 30
+    outputs:
+      project: ${{ steps.proj.outputs.project }}
+      ranges: ${{ steps.ranges.outputs.ranges }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,17 +39,8 @@ jobs:
       - name: Install system deps
         run: |
           sudo apt-get update
-          # Blender headless needs EGL/OpenGL + X11 libs (run #6 aborted: libEGL.so.1 missing)
-          sudo apt-get install -y ffmpeg curl xz-utils libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxrender1 libxrandr2 libxfixes3 libxcursor1 libxinerama1 libglib2.0-0 libfontconfig1 libxxf86vm1
+          sudo apt-get install -y ffmpeg curl
           ffmpeg -version | head -n1
-          ldconfig -p | grep -E 'libEGL|libGL\.so' || true
-
-      - name: Install Blender 4.2.3
-        run: |
-          curl -fL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
-          tar -xf blender.tar.xz
-          mv blender-4.2.3-linux-x64 blender-dist
-          ./blender-dist/blender --version
 
       - name: Install Poppins fonts
         run: |
@@ -72,35 +73,163 @@ jobs:
             echo "No prep.py for $P - skipping"
           fi
 
-      - name: Blender render segments
+      - name: Compute segment ranges
+        id: ranges
         run: |
           P=${{ steps.proj.outputs.project }}
+          R=$(python3 pilot/common/count_segments.py "pilot/$P" 8)
+          echo "ranges=$R" >> "$GITHUB_OUTPUT"
+          echo "Ranges: $R"
+
+      - name: Upload prep artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prep-${{ steps.proj.outputs.project }}
+          path: |
+            pilot/${{ steps.proj.outputs.project }}/durations.json
+            pilot/${{ steps.proj.outputs.project }}/audio
+            pilot/${{ steps.proj.outputs.project }}/prep.json
+            pilot/${{ steps.proj.outputs.project }}/licenses.json
+            pilot/${{ steps.proj.outputs.project }}/out
+          if-no-files-found: warn
+          retention-days: 3
+
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        range: ${{ fromJSON(needs.prep.outputs.ranges) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Guard - charlib must support SEG_ONLY
+        run: |
+          grep -q "SEG_ONLY" pilot/common/charlib.py || { echo "charlib.py has no SEG_ONLY support yet - aborting (a later push will retrigger with the updated file)"; exit 1; }
+
+      - name: Download prep artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: prep-${{ needs.prep.outputs.project }}
+          path: pilot/${{ needs.prep.outputs.project }}
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          # Blender headless needs EGL/OpenGL + X11 libs (run #6 aborted: libEGL.so.1 missing)
+          sudo apt-get install -y ffmpeg curl xz-utils libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxrender1 libxrandr2 libxfixes3 libxcursor1 libxinerama1 libglib2.0-0 libfontconfig1 libxxf86vm1
+          ffmpeg -version | head -n1
+          ldconfig -p | grep -E 'libEGL|libGL\.so' || true
+
+      - name: Install Blender 4.2.3
+        run: |
+          curl -fL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-4.2.3-linux-x64 blender-dist
+          ./blender-dist/blender --version
+
+      - name: Install Poppins fonts
+        run: |
+          mkdir -p ~/.fonts
+          curl -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+          curl -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
+          curl -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
+          ls -lh ~/.fonts
+
+      - name: Blender render segment range
+        env:
+          SEG_ONLY: ${{ matrix.range.start }}-${{ matrix.range.end }}
+        run: |
+          P=${{ needs.prep.outputs.project }}
+          echo "Rendering segments $SEG_ONLY of $P"
           ./blender-dist/blender -b -noaudio --python "pilot/$P/scene.py" -- "pilot/$P"
+          ls -lh "pilot/$P/out/scenes/" || true
+
+      - name: Upload segment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seg-${{ needs.prep.outputs.project }}-${{ matrix.range.start }}-${{ matrix.range.end }}
+          path: |
+            pilot/${{ needs.prep.outputs.project }}/out/scenes/*.mp4
+            pilot/${{ needs.prep.outputs.project }}/scenes.json
+          if-no-files-found: warn
+          retention-days: 3
+
+  assemble:
+    needs: [prep, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg curl
+          ffmpeg -version | head -n1
+
+      - name: Install Poppins fonts
+        run: |
+          mkdir -p ~/.fonts
+          curl -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+          curl -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
+          curl -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
+          fc-cache -f ~/.fonts || true
+          ls -lh ~/.fonts
+
+      - name: Download prep artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: prep-${{ needs.prep.outputs.project }}
+          path: pilot/${{ needs.prep.outputs.project }}
+
+      - name: Download segment artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: seg-${{ needs.prep.outputs.project }}-*
+          path: dl-seg
+
+      - name: Merge segments
+        run: |
+          P=${{ needs.prep.outputs.project }}
+          mkdir -p "pilot/$P/out/scenes"
+          # segment mp4s from every parallel job
+          find dl-seg -name 's*.mp4' -exec cp -v {} "pilot/$P/out/scenes/" \;
+          # scenes.json is identical in every job - take the first one found
+          SJ=$(find dl-seg -name 'scenes.json' | head -n1)
+          cp -v "$SJ" "pilot/$P/scenes.json"
+          ls -lh "pilot/$P/out/scenes/"
+          python3 -c "import json;d=json.load(open('pilot/$P/scenes.json'));print('scenes:',len(d['scenes']))"
 
       - name: Assemble final video
         run: |
-          P=${{ steps.proj.outputs.project }}
+          P=${{ needs.prep.outputs.project }}
           python3 pilot/common/assemble.py "pilot/$P"
           ls -lh "pilot/$P/out/"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.proj.outputs.project }}-final
+          name: ${{ needs.prep.outputs.project }}-final
           path: |
-            pilot/${{ steps.proj.outputs.project }}/out/*.mp4
-            pilot/${{ steps.proj.outputs.project }}/scenes.json
-            pilot/${{ steps.proj.outputs.project }}/licenses.json
-            pilot/${{ steps.proj.outputs.project }}/durations.json
+            pilot/${{ needs.prep.outputs.project }}/out/*.mp4
+            pilot/${{ needs.prep.outputs.project }}/scenes.json
+            pilot/${{ needs.prep.outputs.project }}/licenses.json
+            pilot/${{ needs.prep.outputs.project }}/durations.json
           if-no-files-found: warn
           retention-days: 7
 
       - name: Publish release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          P=${{ steps.proj.outputs.project }}
-          F=$(ls pilot/$P/out/*.mp4 | head -n1)
+          P=${{ needs.prep.outputs.project }}
+          F=$(ls pilot/$P/out/*.mp4 | grep -v '/scenes/' | head -n1)
+          echo "Publishing $F"
           gh release create "pilot-$P" "$F" --title "pilot-$P" \
-            --notes "Blender 3D pilot render: $P" \
+            --notes "Blender 3D pilot render (parallel segments): $P" \
           || gh release upload "pilot-$P" "$F" --clobber
