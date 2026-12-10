@@ -45,9 +45,9 @@ jobs:
       - name: Install Poppins fonts
         run: |
           mkdir -p ~/.fonts
-          curl -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
-          curl -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
-          curl -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
           ls -lh ~/.fonts
 
       - name: Install edge-tts
@@ -97,7 +97,7 @@ jobs:
   render:
     needs: prep
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -126,7 +126,7 @@ jobs:
 
       - name: Install Blender 4.2.3
         run: |
-          curl -fL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
           tar -xf blender.tar.xz
           mv blender-4.2.3-linux-x64 blender-dist
           ./blender-dist/blender --version
@@ -134,9 +134,9 @@ jobs:
       - name: Install Poppins fonts
         run: |
           mkdir -p ~/.fonts
-          curl -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
-          curl -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
-          curl -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
           ls -lh ~/.fonts
 
       - name: Blender render segment range
@@ -175,9 +175,9 @@ jobs:
       - name: Install Poppins fonts
         run: |
           mkdir -p ~/.fonts
-          curl -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
-          curl -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
-          curl -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-Regular.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Regular.ttf
+          curl --retry 5 --retry-delay 10 --retry-all-errors -fL -o ~/.fonts/Poppins-ExtraBold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-ExtraBold.ttf
           fc-cache -f ~/.fonts || true
           ls -lh ~/.fonts
 
