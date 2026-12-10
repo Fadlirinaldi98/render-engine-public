@@ -33,7 +33,7 @@ def main():
     project = sys.argv[1]
     target_jobs = int(sys.argv[2]) if len(sys.argv) > 2 else 8
     n = count_segments(project)
-    group = max(1, -(-n // target_jobs))
+    group = 1  # one render job per segment (user decision 2026-12-10)
     ranges = []
     start = 0
     while start < n:
