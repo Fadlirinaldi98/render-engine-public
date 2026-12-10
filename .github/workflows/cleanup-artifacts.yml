@@ -1,0 +1,42 @@
+name: Cleanup old artifacts
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old artifacts except protected runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_RUN_1: "48584082422"
+          KEEP_RUN_2: "48525623030"
+        run: |
+          set -u
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --paginate --jq '.artifacts[] | "\(.id) \(.workflow_run.id) \(.size_in_bytes) \(.name)"' > /tmp/list.txt
+          echo "BEFORE count:"
+          wc -l < /tmp/list.txt
+          cat /tmp/list.txt
+          echo "BEFORE total bytes:"
+          awk '{s+=$3} END {print s+0}' /tmp/list.txt
+          deleted=0
+          kept=0
+          freed=0
+          while read -r id run size name; do
+            if [ "$run" = "$KEEP_RUN_1" ] || [ "$run" = "$KEEP_RUN_2" ]; then
+              echo "KEEP $id run=$run size=$size $name"
+              kept=$((kept+1))
+            else
+              echo "DELETE $id run=$run size=$size $name"
+              if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; then
+                deleted=$((deleted+1))
+                freed=$((freed+size))
+              else
+                echo "FAILED $id $name"
+              fi
+            fi
+          done < /tmp/list.txt
+          echo "SUMMARY deleted=$deleted kept=$kept freed_bytes=$freed"
+          echo "AFTER:"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --paginate --jq '.artifacts[] | "\(.id) \(.workflow_run.id) \(.size_in_bytes) \(.name)"'
