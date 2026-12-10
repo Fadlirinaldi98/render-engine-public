@@ -480,7 +480,30 @@ def apply_expression(P, expr, frame=1):
 
 # ---------------------------------------------------------------- rendering
 def render_segment(project_dir, idx, dur_s, build_fn, width, height, fps, line=None):
-    """Clear scene, build one segment, render frames, encode to mp4, clean frames."""
+    """Clear scene, build one segment, render frames, encode to mp4, clean frames.
+
+    Parallel rendering: when env SEG_ONLY is set (e.g. "4-5" or "0,3,7"),
+    segments outside the set are NOT rendered; the entry is still returned
+    (file name + duration are deterministic) so scenes.json stays complete
+    in every parallel job. The assemble job merges segment files from all
+    jobs."""
+    seg_only = os.environ.get('SEG_ONLY', '').strip()
+    if seg_only:
+        wanted = set()
+        for part in seg_only.split(','):
+            part = part.strip()
+            if not part:
+                continue
+            if '-' in part:
+                a, b = part.split('-', 1)
+                wanted.update(range(int(a), int(b) + 1))
+            else:
+                wanted.add(int(part))
+        if idx not in wanted:
+            frames = max(10, int(round(dur_s * fps)))
+            print('--- segment %02d skipped (SEG_ONLY=%s)' % (idx, seg_only))
+            return {'file': 'out/scenes/s%02d.mp4' % idx,
+                    'duration': frames / float(fps), 'line': line}
     clear_scene()
     sc = bpy.context.scene
     setup_render(sc, width, height, fps)
