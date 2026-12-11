@@ -1,0 +1,138 @@
+name: Render Jelajah Fakta run5 — Remotion KOMBINASI (1080p 1 jam+ + Short 2K)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gabung + unzip proyek
+        run: |
+          cat jelajah-fakta-run5-remotion.zip.part00 jelajah-fakta-run5-remotion.zip.part01 jelajah-fakta-run5-remotion.zip.part02 jelajah-fakta-run5-remotion.zip.part03 > jelajah-fakta-run5-full.zip
+          unzip -o -q jelajah-fakta-run5-full.zip
+          ls jelajah-fakta-run5-remotion
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: jelajah-fakta-run5-remotion
+        run: npm ci
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: jelajah-fakta-run5-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Render video panjang 1920x1080 (1 jam+)
+        working-directory: jelajah-fakta-run5-remotion
+        run: node render-long.mjs
+
+      - name: Verifikasi video panjang (1080p, durasi 3600-4900 dtk, ada audio)
+        working-directory: jelajah-fakta-run5-remotion
+        run: |
+          F=out/jelajah-fakta-run5-1080p.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "long: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1920,1080" ]; then echo "ERROR: bukan 1920x1080 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>3600 && $DUR<4900)}" || { echo "ERROR: durasi di luar 3600-4900 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Terbitkan sebagai aset Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh jelajah-fakta-run5-remotion/out/jelajah-fakta-run5-1080p.mp4
+          TAG="jelajah-fakta-run5-long-${{ github.run_number }}"
+          gh release create "$TAG" --title "Jelajah Fakta run5 — video panjang 1080p 1 jam+ (run ${{ github.run_number }})" --notes "Render Remotion KOMBINASI + Gaya Zack + maskot Kaca + subtitle Poppins Bold. Belum diupload ke YouTube — menunggu verifikasi." || true
+          gh release upload "$TAG" jelajah-fakta-run5-remotion/out/jelajah-fakta-run5-1080p.mp4 --clobber
+
+  render-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gabung + unzip proyek
+        run: |
+          cat jelajah-fakta-run5-remotion.zip.part00 jelajah-fakta-run5-remotion.zip.part01 jelajah-fakta-run5-remotion.zip.part02 jelajah-fakta-run5-remotion.zip.part03 > jelajah-fakta-run5-full.zip
+          unzip -o -q jelajah-fakta-run5-full.zip
+          ls jelajah-fakta-run5-remotion
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: jelajah-fakta-run5-remotion
+        run: npm ci
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: jelajah-fakta-run5-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Render Short 1440x2560 (2K, ~2 menit)
+        working-directory: jelajah-fakta-run5-remotion
+        run: node render-short.mjs
+
+      - name: Verifikasi Short (1440x2560, durasi ~120 dtk, ada audio)
+        working-directory: jelajah-fakta-run5-remotion
+        run: |
+          F=out/jelajah-fakta-run5-short-2k.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "short: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1440,2560" ]; then echo "ERROR: bukan 1440x2560 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>100 && $DUR<140)}" || { echo "ERROR: durasi di luar 100-140 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Terbitkan sebagai aset Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh jelajah-fakta-run5-remotion/out/jelajah-fakta-run5-short-2k.mp4
+          TAG="jelajah-fakta-run5-short-${{ github.run_number }}"
+          gh release create "$TAG" --title "Jelajah Fakta run5 — Short 2K 2 menit (run ${{ github.run_number }})" --notes "Render Remotion KOMBINASI + Xenost + maskot Kaca + subtitle Poppins Bold. Belum diupload ke YouTube — menunggu verifikasi." || true
+          gh release upload "$TAG" jelajah-fakta-run5-remotion/out/jelajah-fakta-run5-short-2k.mp4 --clobber
