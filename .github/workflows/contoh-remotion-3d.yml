@@ -42,11 +42,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { pattern: chunk-*, merge-multiple: true }
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -1
       - name: Concat + release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
+          ls -la chunk-*.mp4
           printf "file 'chunk-0.mp4'\nfile 'chunk-1.mp4'\nfile 'chunk-2.mp4'\nfile 'chunk-3.mp4'\n" > list.txt
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy contoh-remotion-3d-madu-3000-tahun.mp4
           ffprobe -v error -show_entries stream=width,height,codec_name -show_entries format=duration contoh-remotion-3d-madu-3000-tahun.mp4
