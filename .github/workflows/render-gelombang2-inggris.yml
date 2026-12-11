@@ -1,0 +1,146 @@
+name: Render Gelombang 2 Inggris — 16 video (8 channel x panjang+Short)
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Channel yang dirender"
+        type: choice
+        default: all
+        options:
+          - all
+          - curio-vault
+          - cosmic-frontier
+          - echoes-of-history
+          - wild-kingdom
+          - the-body-lab
+          - earth-uncharted
+          - future-tech
+          - mind-matters
+      mode:
+        description: "Jenis video"
+        type: choice
+        default: both
+        options:
+          - both
+          - long
+          - short
+  push:
+    paths:
+      - "gelombang2-inggris/RENDER_ME.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    name: ${{ matrix.slug }} ${{ matrix.mode }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.channel == 'all' || inputs.channel == matrix.slug) && (github.event_name != 'workflow_dispatch' || inputs.mode == 'both' || inputs.mode == matrix.mode) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {slug: curio-vault, mode: long, out: curio-vault-long.mp4, w: 1920, h: 1080, dur_min: 719, dur_max: 749}
+          - {slug: curio-vault, mode: short, out: curio-vault-short.mp4, w: 1440, h: 2560, dur_min: 101, dur_max: 131}
+          - {slug: cosmic-frontier, mode: long, out: cosmic-frontier-facts-long.mp4, w: 1920, h: 1080, dur_min: 810, dur_max: 840}
+          - {slug: cosmic-frontier, mode: short, out: cosmic-frontier-facts-short.mp4, w: 1440, h: 2560, dur_min: 113, dur_max: 143}
+          - {slug: echoes-of-history, mode: long, out: echoes-of-history-long.mp4, w: 1920, h: 1080, dur_min: 785, dur_max: 815}
+          - {slug: echoes-of-history, mode: short, out: echoes-of-history-short.mp4, w: 1440, h: 2560, dur_min: 103, dur_max: 133}
+          - {slug: wild-kingdom, mode: long, out: wild-kingdom-g2-long.mp4, w: 1920, h: 1080, dur_min: 752, dur_max: 782}
+          - {slug: wild-kingdom, mode: short, out: wild-kingdom-g2-short.mp4, w: 1440, h: 2560, dur_min: 101, dur_max: 131}
+          - {slug: the-body-lab, mode: long, out: the-body-lab-g2-long.mp4, w: 1920, h: 1080, dur_min: 763, dur_max: 793}
+          - {slug: the-body-lab, mode: short, out: the-body-lab-g2-short.mp4, w: 1440, h: 2560, dur_min: 101, dur_max: 131}
+          - {slug: earth-uncharted, mode: long, out: earth-uncharted-long.mp4, w: 1920, h: 1080, dur_min: 718, dur_max: 748}
+          - {slug: earth-uncharted, mode: short, out: earth-uncharted-short.mp4, w: 1440, h: 2560, dur_min: 96, dur_max: 126}
+          - {slug: future-tech, mode: long, out: future-tech-pulse-long.mp4, w: 1920, h: 1080, dur_min: 707, dur_max: 737}
+          - {slug: future-tech, mode: short, out: future-tech-pulse-short.mp4, w: 1440, h: 2560, dur_min: 96, dur_max: 126}
+          - {slug: mind-matters, mode: long, out: mind-matters-hq-g2-long.mp4, w: 1920, h: 1080, dur_min: 753, dur_max: 783}
+          - {slug: mind-matters, mode: short, out: mind-matters-hq-g2-short.mp4, w: 1440, h: 2560, dur_min: 123, dur_max: 153}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (verifikasi + upload copy)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg unzip
+          ffmpeg -version | head -1
+
+      - name: Gabungkan part zip + verifikasi SHA256 + ekstrak proyek channel
+        run: |
+          cd gelombang2-inggris
+          ls -lh "${{ matrix.slug }}".zip.part-*
+          cat "${{ matrix.slug }}".zip.part-* > "${{ matrix.slug }}.zip"
+          grep "  ${{ matrix.slug }}\.zip\$" SHA256SUMS.txt | sha256sum -c -
+          cd ..
+          mkdir -p proj
+          unzip -q "gelombang2-inggris/${{ matrix.slug }}.zip" -d proj
+          ls proj proj/src proj/public
+
+      - name: Install dependencies Remotion
+        working-directory: proj
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: proj
+        run: npx --yes -p @remotion/cli@4.0.549 remotion browser ensure
+
+      - name: Render ${{ matrix.mode }}
+        working-directory: proj
+        run: node render.mjs ${{ matrix.mode }}
+
+      - name: Verifikasi hasil render
+        working-directory: proj
+        run: |
+          F="out/${{ matrix.out }}"
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "${{ matrix.slug }} ${{ matrix.mode }}: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "${{ matrix.w }},${{ matrix.h }}" ]; then echo "ERROR: ukuran salah ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>${{ matrix.dur_min }} && $DUR<${{ matrix.dur_max }})}" || { echo "ERROR: durasi di luar rentang ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Buat upload copy maks 95 MB (bila master lebih besar)
+        working-directory: proj
+        run: |
+          F="out/${{ matrix.out }}"
+          U="out/${{ matrix.out }}"
+          U="${U%.mp4}-upload.mp4"
+          SIZE=$(stat -c%s "$F")
+          LIMIT=$((95*1024*1024))
+          if [ "$SIZE" -le "$LIMIT" ]; then
+            cp "$F" "$U"; echo "master sudah <=95MB, upload copy = salinan"
+          else
+            DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+            BV=$(awk "BEGIN{printf \"%d\", (95*8*1024/$DUR)-160}")
+            echo "re-encode upload copy: durasi=$DUR bitrate video=${BV}k"
+            ffmpeg -y -v error -i "$F" -c:v libx264 -preset medium -b:v "${BV}k" -maxrate "${BV}k" -bufsize "$((BV*2))k" -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$U"
+          fi
+          ls -lh out/
+
+      - name: Terbitkan sebagai aset Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="gelombang2-${{ matrix.slug }}-${{ matrix.mode }}"
+          gh release create "$TAG" --title "Gelombang 2 ${{ matrix.slug }} ${{ matrix.mode }}" --notes "Render Remotion gelombang 2 channel fakta Inggris (migrasi repo publik 11 Des 2026). Master + upload copy maks 95MB." || true
+          gh release upload "$TAG" "proj/out/${{ matrix.out }}" --clobber
+          U="proj/out/${{ matrix.out }}"
+          gh release upload "$TAG" "${U%.mp4}-upload.mp4" --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
