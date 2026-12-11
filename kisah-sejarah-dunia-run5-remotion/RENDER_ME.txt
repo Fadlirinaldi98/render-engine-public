@@ -1,0 +1,7 @@
+RENDER_ME
+Kisah Sejarah Dunia run5-remotion
+Project: kisah-sejarah-dunia-run5-remotion/
+Long: KisahSejarahDunia5Long 26858f 1920x1080 ~895s (14:55) <15 menit
+Short: KisahSejarahDunia5Short 3817f 1440x2560 ~127s
+Workflow: .github/workflows/render-kisah-sejarah-dunia-run5.yml (buat via web GitHub)
+Release tags: kisah-sejarah-dunia-run5-long-1 / kisah-sejarah-dunia-run5-short-1
