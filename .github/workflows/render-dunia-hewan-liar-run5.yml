@@ -1,0 +1,136 @@
+name: Render Dunia Hewan Liar run5 — Remotion-first (1080p + Short 2K)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "dunia-hewan-liar-run5-remotion/RENDER_ME.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  render-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: dunia-hewan-liar-run5-remotion
+        run: npm ci
+
+      - name: Pastikan browser Remotion terinstal
+        working-directory: dunia-hewan-liar-run5-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Decode aset biner (.b64 -> file asli)
+        run: |
+          cd dunia-hewan-liar-run5-remotion/public
+          for p in $(find . -name '*.b64.part*' | sed 's/\.part[0-9]*$//' | sort -u); do cat $(ls $p.part* | sort) > "$p"; done
+          find . -name '*.b64' | while read f; do base64 -d "$f" > "${f%.b64}"; done
+          find . -type f | sort
+
+      - name: Render video panjang 1920x1080
+        working-directory: dunia-hewan-liar-run5-remotion
+        run: node render-long.mjs
+
+      - name: Verifikasi video panjang (1080p, durasi ~892 dtk, ada audio)
+        working-directory: dunia-hewan-liar-run5-remotion
+        run: |
+          F=out/dunia-hewan-run5-1080p.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "long: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1920,1080" ]; then echo "ERROR: bukan 1920x1080 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>870 && $DUR<900)}" || { echo "ERROR: durasi di luar 870-900 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Terbitkan juga sebagai aset Release (agar bisa diunduh & diverifikasi)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh dunia-hewan-liar-run5-remotion/out/dunia-hewan-run5-1080p.mp4
+          TAG="dunia-hewan-run5-long-${{ github.run_number }}"
+          gh release create "$TAG" --title "Dunia Hewan Liar run5 — video panjang 1080p (run ${{ github.run_number }})" --notes "Render Remotion KOMBINASI (animasi 3D + footage bebas lisensi)." || true
+          gh release upload "$TAG" dunia-hewan-liar-run5-remotion/out/dunia-hewan-run5-1080p.mp4 --clobber
+
+  render-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: dunia-hewan-liar-run5-remotion
+        run: npm ci
+
+      - name: Pastikan browser Remotion terinstal
+        working-directory: dunia-hewan-liar-run5-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Decode aset biner (.b64 -> file asli)
+        run: |
+          cd dunia-hewan-liar-run5-remotion/public
+          for p in $(find . -name '*.b64.part*' | sed 's/\.part[0-9]*$//' | sort -u); do cat $(ls $p.part* | sort) > "$p"; done
+          find . -name '*.b64' | while read f; do base64 -d "$f" > "${f%.b64}"; done
+          find . -type f | sort
+
+      - name: Render Short 1440x2560 (2K, ~2 menit)
+        working-directory: dunia-hewan-liar-run5-remotion
+        run: node render-short.mjs
+
+      - name: Verifikasi Short (1440x2560, durasi ~123 dtk, ada audio)
+        working-directory: dunia-hewan-liar-run5-remotion
+        run: |
+          F=out/dunia-hewan-run5-short-2k.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "short: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1440,2560" ]; then echo "ERROR: bukan 1440x2560 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>112 && $DUR<138)}" || { echo "ERROR: durasi di luar 112-138 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Terbitkan juga sebagai aset Release (agar bisa diunduh & diverifikasi)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh dunia-hewan-liar-run5-remotion/out/dunia-hewan-run5-short-2k.mp4
+          TAG="dunia-hewan-run5-short-${{ github.run_number }}"
+          gh release create "$TAG" --title "Dunia Hewan Liar run5 — Short 2K 2 menit (run ${{ github.run_number }})" --notes "Render Remotion KOMBINASI (animasi 3D + footage bebas lisensi)." || true
+          gh release upload "$TAG" dunia-hewan-liar-run5-remotion/out/dunia-hewan-run5-short-2k.mp4 --clobber
