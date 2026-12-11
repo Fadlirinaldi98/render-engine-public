@@ -6,7 +6,41 @@ on:
 permissions:
   contents: write
 jobs:
+  # v4: narration is generated here because edge-tts is blocked from the VM.
+  # Produces ArdiNeural scene wavs + word timings + ducked music/SFX mix.
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          unzip -q contoh-remotion-3d.zip
+          mv repo-ready/contoh-remotion-3d ./contoh-remotion-3d
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg + edge-tts + numpy
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          pip install -q edge-tts numpy
+      - name: Generate narration (ArdiNeural) + music/SFX
+        working-directory: contoh-remotion-3d
+        run: |
+          python3 make_audio_v4.py
+          ls -la public/s00.wav public/music.wav scenes.json
+          ffprobe -v error -show_entries format=duration -of csv=p=0 public/s00.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-pack
+          path: |
+            contoh-remotion-3d/scenes.json
+            contoh-remotion-3d/public/s*.wav
+            contoh-remotion-3d/public/music.wav
   render:
+    needs: tts
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -19,6 +53,15 @@ jobs:
         run: |
           unzip -q contoh-remotion-3d.zip
           mv repo-ready/contoh-remotion-3d ./contoh-remotion-3d
+      - uses: actions/download-artifact@v4
+        with:
+          name: audio-pack
+          path: audio-pack
+      - name: Install generated audio + timings
+        run: |
+          cp audio-pack/scenes.json contoh-remotion-3d/scenes.json
+          cp audio-pack/public/s*.wav audio-pack/public/music.wav contoh-remotion-3d/public/
+          ls -la contoh-remotion-3d/public/
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: contoh-remotion-3d/package-lock.json }
       - name: Install deps + Chrome libs
@@ -26,12 +69,15 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx remotion browser ensure
-      - name: Render chunk
+      - name: Render chunk (frame range from real TTS timing)
         working-directory: contoh-remotion-3d
         run: |
-          START=$(( ${{ matrix.chunk }} * 408 ))
-          END=$(( START + 407 ))
-          if [ $END -gt 1629 ]; then END=1629; fi
+          TOTAL=$(python3 -c "import json,math; s=json.load(open('scenes.json')); print(math.ceil((sum(x['dur']+0.10 for x in s)+0.4)*30))")
+          CHUNK=$(( (TOTAL + 3) / 4 ))
+          START=$(( ${{ matrix.chunk }} * CHUNK ))
+          END=$(( START + CHUNK - 1 ))
+          if [ $END -ge $TOTAL ]; then END=$(( TOTAL - 1 )); fi
+          echo "TOTAL=$TOTAL CHUNK=$CHUNK frames $START-$END"
           npx remotion render src/index.ts Contoh3D chunk-${{ matrix.chunk }}.mp4 --scale=1.3333333333333333 --concurrency=2 --codec=h264 --crf=17 --frames=$START-$END
       - uses: actions/upload-artifact@v4
         with:
@@ -60,4 +106,4 @@ jobs:
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy contoh-remotion-3d-madu-3000-tahun.mp4
           ffprobe -v error -show_entries stream=width,height,codec_name -show_entries format=duration contoh-remotion-3d-madu-3000-tahun.mp4
           gh release delete contoh-remotion-3d --yes --cleanup-tag || true
-          gh release create contoh-remotion-3d contoh-remotion-3d-madu-3000-tahun.mp4 --title "Contoh Remotion 3D" --notes "Contoh Short 3D gaya Zack, madu 3000 tahun. TIDAK untuk upload, hanya penilaian user."
+          gh release create contoh-remotion-3d contoh-remotion-3d-madu-3000-tahun.mp4 --title "Contoh Remotion 3D v4" --notes "Contoh Short 3D v4: suara ArdiNeural + visual naik kelas. TIDAK untuk upload, hanya penilaian user."
