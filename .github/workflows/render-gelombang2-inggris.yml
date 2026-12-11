@@ -35,7 +35,6 @@ permissions:
 jobs:
   render:
     name: ${{ matrix.slug }} ${{ matrix.mode }}
-    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.channel == 'all' || inputs.channel == matrix.slug) && (github.event_name != 'workflow_dispatch' || inputs.mode == 'both' || inputs.mode == matrix.mode) }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -59,10 +58,20 @@ jobs:
           - {slug: mind-matters, mode: long, out: mind-matters-hq-g2-long.mp4, w: 1920, h: 1080, dur_min: 753, dur_max: 783}
           - {slug: mind-matters, mode: short, out: mind-matters-hq-g2-short.mp4, w: 1440, h: 2560, dur_min: 123, dur_max: 153}
     steps:
+      - name: Filter channel/mode (dispatch manual saja)
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.channel }}" != "all" ] && [ "${{ inputs.channel }}" != "${{ matrix.slug }}" ]; then echo "SKIP=1" >> "$GITHUB_ENV"; fi
+            if [ "${{ inputs.mode }}" != "both" ] && [ "${{ inputs.mode }}" != "${{ matrix.mode }}" ]; then echo "SKIP=1" >> "$GITHUB_ENV"; fi
+          fi
+          echo "filter selesai"
+
       - name: Checkout
+        if: env.SKIP != '1'
         uses: actions/checkout@v4
 
       - name: Bebaskan disk runner
+        if: env.SKIP != '1'
         run: |
           df -h
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
@@ -70,17 +79,20 @@ jobs:
           df -h
 
       - name: Setup Node.js
+        if: env.SKIP != '1'
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Install ffmpeg (verifikasi + upload copy)
+        if: env.SKIP != '1'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg unzip
           ffmpeg -version | head -1
 
       - name: Gabungkan part zip + verifikasi SHA256 + ekstrak proyek channel
+        if: env.SKIP != '1'
         run: |
           cd gelombang2-inggris
           ls -lh "${{ matrix.slug }}".zip.part-*
@@ -92,18 +104,22 @@ jobs:
           ls proj proj/src proj/public
 
       - name: Install dependencies Remotion
+        if: env.SKIP != '1'
         working-directory: proj
         run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 
       - name: Pastikan browser headless Remotion terpasang
+        if: env.SKIP != '1'
         working-directory: proj
         run: npx --yes -p @remotion/cli@4.0.549 remotion browser ensure
 
       - name: Render ${{ matrix.mode }}
+        if: env.SKIP != '1'
         working-directory: proj
         run: node render.mjs ${{ matrix.mode }}
 
       - name: Verifikasi hasil render
+        if: env.SKIP != '1'
         working-directory: proj
         run: |
           F="out/${{ matrix.out }}"
@@ -117,6 +133,7 @@ jobs:
           ls -lh "$F"
 
       - name: Buat upload copy maks 95 MB (bila master lebih besar)
+        if: env.SKIP != '1'
         working-directory: proj
         run: |
           F="out/${{ matrix.out }}"
@@ -135,6 +152,7 @@ jobs:
           ls -lh out/
 
       - name: Terbitkan sebagai aset Release
+        if: env.SKIP != '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
