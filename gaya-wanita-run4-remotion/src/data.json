@@ -1,0 +1,1083 @@
+{
+  "segments": [
+    {
+      "i": 1,
+      "start": 0,
+      "dur": 878,
+      "audio": "audio/seg-01.mp3"
+    },
+    {
+      "i": 2,
+      "start": 878,
+      "dur": 1134,
+      "audio": "audio/seg-02.mp3"
+    },
+    {
+      "i": 3,
+      "start": 2012,
+      "dur": 826,
+      "audio": "audio/seg-03.mp3"
+    },
+    {
+      "i": 4,
+      "start": 2838,
+      "dur": 816,
+      "audio": "audio/seg-04.mp3"
+    },
+    {
+      "i": 5,
+      "start": 3654,
+      "dur": 858,
+      "audio": "audio/seg-05.mp3"
+    },
+    {
+      "i": 6,
+      "start": 4512,
+      "dur": 962,
+      "audio": "audio/seg-06.mp3"
+    },
+    {
+      "i": 7,
+      "start": 5474,
+      "dur": 814,
+      "audio": "audio/seg-07.mp3"
+    },
+    {
+      "i": 8,
+      "start": 6288,
+      "dur": 879,
+      "audio": "audio/seg-08.mp3"
+    },
+    {
+      "i": 9,
+      "start": 7167,
+      "dur": 951,
+      "audio": "audio/seg-09.mp3"
+    },
+    {
+      "i": 10,
+      "start": 8118,
+      "dur": 844,
+      "audio": "audio/seg-10.mp3"
+    },
+    {
+      "i": 11,
+      "start": 8962,
+      "dur": 760,
+      "audio": "audio/seg-11.mp3"
+    },
+    {
+      "i": 12,
+      "start": 9722,
+      "dur": 803,
+      "audio": "audio/seg-12.mp3"
+    },
+    {
+      "i": 13,
+      "start": 10525,
+      "dur": 796,
+      "audio": "audio/seg-13.mp3"
+    },
+    {
+      "i": 14,
+      "start": 11321,
+      "dur": 959,
+      "audio": "audio/seg-14.mp3"
+    },
+    {
+      "i": 15,
+      "start": 12280,
+      "dur": 804,
+      "audio": "audio/seg-15.mp3"
+    },
+    {
+      "i": 16,
+      "start": 13084,
+      "dur": 970,
+      "audio": "audio/seg-16.mp3"
+    },
+    {
+      "i": 17,
+      "start": 14054,
+      "dur": 798,
+      "audio": "audio/seg-17.mp3"
+    },
+    {
+      "i": 18,
+      "start": 14852,
+      "dur": 710,
+      "audio": "audio/seg-18.mp3"
+    },
+    {
+      "i": 19,
+      "start": 15562,
+      "dur": 731,
+      "audio": "audio/seg-19.mp3"
+    },
+    {
+      "i": 20,
+      "start": 16293,
+      "dur": 1062,
+      "audio": "audio/seg-20.mp3"
+    },
+    {
+      "i": 21,
+      "start": 17355,
+      "dur": 754,
+      "audio": "audio/seg-21.mp3"
+    },
+    {
+      "i": 22,
+      "start": 18109,
+      "dur": 1104,
+      "audio": "audio/seg-22.mp3"
+    },
+    {
+      "i": 23,
+      "start": 19213,
+      "dur": 798,
+      "audio": "audio/seg-23.mp3"
+    },
+    {
+      "i": 24,
+      "start": 20011,
+      "dur": 736,
+      "audio": "audio/seg-24.mp3"
+    },
+    {
+      "i": 25,
+      "start": 20747,
+      "dur": 736,
+      "audio": "audio/seg-25.mp3"
+    },
+    {
+      "i": 26,
+      "start": 21483,
+      "dur": 1116,
+      "audio": "audio/seg-26.mp3"
+    },
+    {
+      "i": 27,
+      "start": 22599,
+      "dur": 738,
+      "audio": "audio/seg-27.mp3"
+    },
+    {
+      "i": 28,
+      "start": 23337,
+      "dur": 738,
+      "audio": "audio/seg-28.mp3"
+    },
+    {
+      "i": 29,
+      "start": 24075,
+      "dur": 803,
+      "audio": "audio/seg-29.mp3"
+    },
+    {
+      "i": 30,
+      "start": 24878,
+      "dur": 527,
+      "audio": "audio/seg-30.mp3"
+    }
+  ],
+  "totalLong": 25405,
+  "subsLong": [
+    {
+      "from": 0,
+      "to": 106,
+      "text": "Tubuhmu butuh zat besi dua kali lipat dari pria."
+    },
+    {
+      "from": 106,
+      "to": 225,
+      "text": "Delapan belas miligram sehari, lawan delapan\nmiligram."
+    },
+    {
+      "from": 225,
+      "to": 406,
+      "text": "Zat besi itu bahan baku sel darah merah yang\nmengantar oksigen ke seluruh tubuhmu."
+    },
+    {
+      "from": 406,
+      "to": 613,
+      "text": "Tapi justru wanita yang paling sering kekurangan,\nkarena darah hilang setiap bulan lewat haid."
+    },
+    {
+      "from": 613,
+      "to": 756,
+      "text": "Jadi kalau kamu gampang lelah, jangan langsung\nsalahkan begadang."
+    },
+    {
+      "from": 756,
+      "to": 878,
+      "text": "Bisa jadi tubuhmu sedang kehabisan bahan bakar\noksigen."
+    },
+    {
+      "from": 878,
+      "to": 1096,
+      "text": "Anemia karena kekurangan zat besi adalah kekurangan\nzat gizi yang paling umum pada wanita."
+    },
+    {
+      "from": 1096,
+      "to": 1256,
+      "text": "Sekitar tiga puluh persen wanita usia subur di dunia\nmengalaminya."
+    },
+    {
+      "from": 1256,
+      "to": 1491,
+      "text": "Gejalanya sering dikira biasa saja: lemas, pusing\nsaat berdiri, wajah pucat, rambut mudah rontok."
+    },
+    {
+      "from": 1491,
+      "to": 1626,
+      "text": "Padahal itu tubuhmu yang kekurangan bahan bakar\noksigen."
+    },
+    {
+      "from": 1626,
+      "to": 1810,
+      "text": "Kabar baiknya, anemia jenis ini bisa diperbaiki dari\npiring makanmu sendiri."
+    },
+    {
+      "from": 1810,
+      "to": 2012,
+      "text": "Daging merah, hati ayam, dan bayam adalah sumber zat\nbesi yang paling mudah didapat."
+    },
+    {
+      "from": 2012,
+      "to": 2153,
+      "text": "Tulangmu menyimpan sembilan puluh sembilan persen\nkalsium tubuhmu."
+    },
+    {
+      "from": 2153,
+      "to": 2253,
+      "text": "Setiap hari kamu butuh seribu miligram kalsium."
+    },
+    {
+      "from": 2253,
+      "to": 2417,
+      "text": "Itu setara tiga gelas susu, atau semangkuk tahu plus\nsegenggam kacang almond."
+    },
+    {
+      "from": 2417,
+      "to": 2588,
+      "text": "Setelah usia tiga puluh, tulang berhenti menabung\ndan mulai menarik tabungannya."
+    },
+    {
+      "from": 2588,
+      "to": 2838,
+      "text": "Jadi isi tabunganmu selagi masih bisa, karena\nsetelah menopause tulang bisa kehilangan dua puluh\npersen kepadatannya."
+    },
+    {
+      "from": 2838,
+      "to": 3010,
+      "text": "Kalsium tanpa vitamin D itu seperti uang tanpa\ndompet, tidak bisa disimpan."
+    },
+    {
+      "from": 3010,
+      "to": 3139,
+      "text": "Vitamin D membantu ususmu menyerap kalsium dari\nmakanan."
+    },
+    {
+      "from": 3139,
+      "to": 3371,
+      "text": "Sayangnya kekurangan vitamin D termasuk yang paling\numum pada wanita, padahal matahari kita melimpah."
+    },
+    {
+      "from": 3371,
+      "to": 3502,
+      "text": "Cukup lima belas menit berjemur pagi, tiga kali\nseminggu."
+    },
+    {
+      "from": 3502,
+      "to": 3654,
+      "text": "Kulitmu membuat vitamin D sendiri, gratis, tanpa\nsuplemen apa pun."
+    },
+    {
+      "from": 3654,
+      "to": 3800,
+      "text": "Wanita dewasa butuh dua puluh lima gram serat setiap\nhari."
+    },
+    {
+      "from": 3800,
+      "to": 3878,
+      "text": "Satu buah apel cuma empat gram."
+    },
+    {
+      "from": 3878,
+      "to": 4027,
+      "text": "Jadi butuh kombinasi: sayur, buah, kacang, dan biji-\nbijian."
+    },
+    {
+      "from": 4027,
+      "to": 4216,
+      "text": "Serat itu sapu ususmu, sekaligus makanan untuk\nbakteri baik di dalam perut."
+    },
+    {
+      "from": 4216,
+      "to": 4370,
+      "text": "Tanpa serat, pencernaanmu jalan seperti jalan tol\nyang macet."
+    },
+    {
+      "from": 4370,
+      "to": 4512,
+      "text": "Dengan serat, semuanya lancar dan perutmu terasa\nringan."
+    },
+    {
+      "from": 4512,
+      "to": 4699,
+      "text": "Total kebutuhan airmu sekitar dua koma tujuh liter\nsehari, termasuk air dari makanan."
+    },
+    {
+      "from": 4699,
+      "to": 4793,
+      "text": "Otakmu sendiri tujuh puluh tiga persen air."
+    },
+    {
+      "from": 4793,
+      "to": 4986,
+      "text": "Begitu tubuh kekurangan dua persen cairan saja,\nkonsentrasi dan energimu langsung turun."
+    },
+    {
+      "from": 4986,
+      "to": 5155,
+      "text": "Botol minum di meja kerjamu itu pengingat paling\nmurah untuk otak yang tajam."
+    },
+    {
+      "from": 5155,
+      "to": 5291,
+      "text": "Minumlah sebelum haus, karena haus itu tanda kamu\nsudah telat."
+    },
+    {
+      "from": 5291,
+      "to": 5474,
+      "text": "Dan jangan lupa, buah seperti semangka dan jeruk\njuga menyumbang air untuk tubuhmu."
+    },
+    {
+      "from": 5474,
+      "to": 5598,
+      "text": "Protein itu bahan bangunan otot, kulit, dan\nrambutmu."
+    },
+    {
+      "from": 5598,
+      "to": 5757,
+      "text": "Kebutuhan minimalnya nol koma delapan gram per\nkilogram berat badan."
+    },
+    {
+      "from": 5757,
+      "to": 5895,
+      "text": "Wanita lima puluh kilogram berarti empat puluh gram\nsehari."
+    },
+    {
+      "from": 5895,
+      "to": 6051,
+      "text": "Itu setara dua butir telur, plus sepotong tempe,\nplus segelas susu."
+    },
+    {
+      "from": 6051,
+      "to": 6149,
+      "text": "Bukan porsi binaragawan, porsi biasa saja."
+    },
+    {
+      "from": 6149,
+      "to": 6288,
+      "text": "Dan protein membuatmu kenyang jauh lebih lama\ndaripada roti."
+    },
+    {
+      "from": 6288,
+      "to": 6512,
+      "text": "Batas gula tambahan untuk wanita cuma dua puluh lima\ngram sehari, kata American Heart Association."
+    },
+    {
+      "from": 6512,
+      "to": 6620,
+      "text": "Satu gelas teh manis saja bisa tiga puluh gram."
+    },
+    {
+      "from": 6620,
+      "to": 6741,
+      "text": "Artinya satu gelas sudah melewati batas sehari\npenuh."
+    },
+    {
+      "from": 6741,
+      "to": 6968,
+      "text": "Gula berlebih disimpan tubuh sebagai lemak, dan\nbikin gula darah naik turun seperti roller coaster."
+    },
+    {
+      "from": 6968,
+      "to": 7167,
+      "text": "Padahal gula dari buah utuh tidak dihitung, karena\nseratnya memperlambat penyerapannya."
+    },
+    {
+      "from": 7167,
+      "to": 7346,
+      "text": "Empat ratus mikrogram asam folat sehari, itu anjuran\nuntuk semua wanita usia subur."
+    },
+    {
+      "from": 7346,
+      "to": 7540,
+      "text": "Folat penting untuk pembentukan sel darah merah dan\nmencegah cacat tabung saraf pada bayi."
+    },
+    {
+      "from": 7540,
+      "to": 7691,
+      "text": "Sumbernya ada di sekitarmu: sayuran hijau, kacang-\nkacangan, dan jeruk."
+    },
+    {
+      "from": 7691,
+      "to": 7751,
+      "text": "Murah, tapi sering terlewat."
+    },
+    {
+      "from": 7751,
+      "to": 7928,
+      "text": "Satu mangkuk bayam rebus saja sudah menyumbang\nhampir setengah kebutuhan harianmu."
+    },
+    {
+      "from": 7928,
+      "to": 8118,
+      "text": "Kekurangan folat bisa membuatmu cepat lelah dan\nsulit konsentrasi, jadi jangan remehkan."
+    },
+    {
+      "from": 8118,
+      "to": 8291,
+      "text": "Tubuhmu menjalankan orkestra hormon setiap sekitar\ndua puluh delapan hari."
+    },
+    {
+      "from": 8291,
+      "to": 8462,
+      "text": "Estrogen naik di awal siklus, progesteron mengambil\nalih setelah ovulasi."
+    },
+    {
+      "from": 8462,
+      "to": 8710,
+      "text": "Dua hormon ini mengatur bukan cuma haid, tapi juga\nmood, suhu tubuh, nafsu makan, sampai kualitas\ntidurmu."
+    },
+    {
+      "from": 8710,
+      "to": 8871,
+      "text": "Jadi kalau moodmu berubah tanpa sebab, mungkin bukan\nkamu yang drama."
+    },
+    {
+      "from": 8871,
+      "to": 8962,
+      "text": "Itu hormonmu yang sedang ganti giliran."
+    },
+    {
+      "from": 8962,
+      "to": 9174,
+      "text": "Seminggu sebelum haid, tubuhmu membakar seratus\nsampai tiga ratus kalori lebih banyak setiap hari."
+    },
+    {
+      "from": 9174,
+      "to": 9289,
+      "text": "Itu kenapa kamu mendadak lapar dan ingin makan\nmanis."
+    },
+    {
+      "from": 9289,
+      "to": 9415,
+      "text": "Bukan kamu rakus, itu hormonmu yang sedang bekerja\nlembur."
+    },
+    {
+      "from": 9415,
+      "to": 9560,
+      "text": "Jadi jangan menghukum diri sendiri dengan diet ketat\ndi minggu itu."
+    },
+    {
+      "from": 9560,
+      "to": 9722,
+      "text": "Makanlah secukupnya, pilih yang mengenyangkan, dan\nbiarkan tubuhmu bekerja."
+    },
+    {
+      "from": 9722,
+      "to": 9848,
+      "text": "Ngidam cokelat sebelum haid itu bukan sekadar\nkebiasaan."
+    },
+    {
+      "from": 9848,
+      "to": 9999,
+      "text": "Cokelat mengandung magnesium, mineral yang kadarnya\nturun saat PMS."
+    },
+    {
+      "from": 9999,
+      "to": 10107,
+      "text": "Tubuhmu seperti memberi sinyal lewat rasa ingin."
+    },
+    {
+      "from": 10107,
+      "to": 10339,
+      "text": "Sepotong cokelat hitam tujuh puluh persen kakao bisa\nmembantu, tanpa harus menghabiskan sebatang penuh."
+    },
+    {
+      "from": 10339,
+      "to": 10525,
+      "text": "Ditambah lagi, cokelat hitam memicu pelepasan\nendorfin, zat penenang alami tubuhmu."
+    },
+    {
+      "from": 10525,
+      "to": 10651,
+      "text": "Satu malam kurang tidur saja sudah mengubah hormon\nlaparmu."
+    },
+    {
+      "from": 10651,
+      "to": 10734,
+      "text": "Ghrelin, hormon yang bikin lapar, naik."
+    },
+    {
+      "from": 10734,
+      "to": 10840,
+      "text": "Leptin, hormon yang memberi sinyal kenyang, turun."
+    },
+    {
+      "from": 10840,
+      "to": 11002,
+      "text": "Hasilnya besok kamu makan lebih banyak, terutama\nmakanan manis dan berlemak."
+    },
+    {
+      "from": 11002,
+      "to": 11166,
+      "text": "Jadi dietmu bisa gagal bukan karena niatmu lemah,\ntapi karena tidurmu kurang."
+    },
+    {
+      "from": 11166,
+      "to": 11321,
+      "text": "Tujuh sampai sembilan jam tidur adalah bagian dari\nprogram makan sehatmu."
+    },
+    {
+      "from": 11321,
+      "to": 11415,
+      "text": "Bayangkan kamu sarapan roti manis dan teh."
+    },
+    {
+      "from": 11415,
+      "to": 11509,
+      "text": "Dua jam kemudian perutmu keroncongan lagi."
+    },
+    {
+      "from": 11509,
+      "to": 11744,
+      "text": "Bandingkan dengan telur dan tempe: protein dicerna\nlambat, gula darah stabil, kenyang sampai makan\nsiang."
+    },
+    {
+      "from": 11744,
+      "to": 11923,
+      "text": "Sarapan berprotein itu seperti mengisi bensin penuh,\nbukan setetes demi setetes."
+    },
+    {
+      "from": 11923,
+      "to": 12093,
+      "text": "Wanita yang sarapan berprotein cenderung makan lebih\nsedikit sepanjang hari."
+    },
+    {
+      "from": 12093,
+      "to": 12280,
+      "text": "Protein juga menjaga massa ototmu, yang penting\nuntuk metabolisme yang tetap aktif."
+    },
+    {
+      "from": 12280,
+      "to": 12508,
+      "text": "Magnesium adalah mineral multitugas: membantu tidur\nnyenyak, meredakan kram, dan menenangkan otot."
+    },
+    {
+      "from": 12508,
+      "to": 12682,
+      "text": "Kebutuhanmu tiga ratus sepuluh sampai tiga ratus dua\npuluh miligram sehari."
+    },
+    {
+      "from": 12682,
+      "to": 12826,
+      "text": "Kacang, biji labu, pisang, dan cokelat hitam adalah\nsumbernya."
+    },
+    {
+      "from": 12826,
+      "to": 13084,
+      "text": "Kalau kamu baru tahu semua ini, subscribe Gaya\nWanita Hari Ini, karena tiap hari ada fakta wanita\nbaru untukmu."
+    },
+    {
+      "from": 13084,
+      "to": 13261,
+      "text": "Otakmu enam puluh persen lemak, dan omega tiga\nadalah salah satu bahan bakunya."
+    },
+    {
+      "from": 13261,
+      "to": 13373,
+      "text": "Omega tiga membantu menjaga mood dan daya ingatmu."
+    },
+    {
+      "from": 13373,
+      "to": 13530,
+      "text": "Ikan berlemak seperti salmon dan sarden dua kali\nseminggu sudah cukup."
+    },
+    {
+      "from": 13530,
+      "to": 13676,
+      "text": "Kalau jarang makan ikan, biji chia dan kenari bisa\njadi cadangan."
+    },
+    {
+      "from": 13676,
+      "to": 13853,
+      "text": "Otakmu dibangun dari apa yang kamu makan, jadi pilih\nbahan bangunan yang bagus."
+    },
+    {
+      "from": 13853,
+      "to": 14054,
+      "text": "Kekurangan omega tiga dikaitkan dengan mood yang\nmudah turun dan daya ingat yang melemah."
+    },
+    {
+      "from": 14054,
+      "to": 14217,
+      "text": "Batas aman kafein untuk dewasa sekitar empat ratus\nmiligram sehari."
+    },
+    {
+      "from": 14217,
+      "to": 14304,
+      "text": "Itu setara empat cangkir kopi hitam."
+    },
+    {
+      "from": 14304,
+      "to": 14508,
+      "text": "Lebih dari itu, jantung berdebar, tidur terganggu,\ndan gejala PMS bisa makin terasa."
+    },
+    {
+      "from": 14508,
+      "to": 14639,
+      "text": "Kopi itu teman, tapi jangan sampai jadi musuh\ntidurmu."
+    },
+    {
+      "from": 14639,
+      "to": 14852,
+      "text": "Aturannya mudah: kopi terakhir sebelum jam dua\nsiang, supaya malam harimu tetap nyenyak."
+    },
+    {
+      "from": 14852,
+      "to": 15063,
+      "text": "Minum teh atau kopi tepat setelah makan bisa\nmenghambat penyerapan zat besi dari makananmu."
+    },
+    {
+      "from": 15063,
+      "to": 15147,
+      "text": "Tanin di dalamnya mengikat zat besi."
+    },
+    {
+      "from": 15147,
+      "to": 15291,
+      "text": "Solusinya mudah: beri jarak satu sampai dua jam\nsetelah makan."
+    },
+    {
+      "from": 15291,
+      "to": 15402,
+      "text": "Zat besimu terserap, tehmu tetap bisa dinikmati."
+    },
+    {
+      "from": 15402,
+      "to": 15562,
+      "text": "Ini penting terutama buatmu yang suka teh manis\nmenemani makan siang."
+    },
+    {
+      "from": 15562,
+      "to": 15720,
+      "text": "Vitamin C bisa melipatgandakan penyerapan zat besi\ndari makanan nabati."
+    },
+    {
+      "from": 15720,
+      "to": 15961,
+      "text": "Bayam saja zat besinya sulit diserap, tapi peras\njeruk nipis di atasnya dan penyerapannya naik\nberkali-kali."
+    },
+    {
+      "from": 15961,
+      "to": 16133,
+      "text": "Pasangan kecil, efek besar: sayur hijau plus buah\nsitrus di piring yang sama."
+    },
+    {
+      "from": 16133,
+      "to": 16293,
+      "text": "Satu sendok sambal tomat di atas tahu pun bekerja\ndengan cara yang sama."
+    },
+    {
+      "from": 16293,
+      "to": 16526,
+      "text": "Di dalam ususmu hidup triliunan bakteri baik yang\nmembantu mencerna makanan dan menjaga daya tahan\ntubuh."
+    },
+    {
+      "from": 16526,
+      "to": 16637,
+      "text": "Sebagian besar sel imunmu tinggal di sekitar usus."
+    },
+    {
+      "from": 16637,
+      "to": 16910,
+      "text": "Makanan fermentasi seperti tempe, yoghurt, dan\nkimchi adalah makanan favorit mereka, jadi jangan\nlupakan tempe di piringmu."
+    },
+    {
+      "from": 16910,
+      "to": 17143,
+      "text": "Usus yang sehat berarti mood yang lebih stabil,\nkarena ususmu memproduksi sebagian besar serotonin\ntubuh."
+    },
+    {
+      "from": 17143,
+      "to": 17355,
+      "text": "Serat dari sayur dan buah adalah makanan utama\nbakteri baik itu, jadi mereka saling membutuhkan."
+    },
+    {
+      "from": 17355,
+      "to": 17574,
+      "text": "Melewatkan makan membuat gula darahmu turun, lalu\nmelonjak saat kamu makan banyak sekaligus."
+    },
+    {
+      "from": 17574,
+      "to": 17681,
+      "text": "Hasilnya: lemas, pusing, dan mood naik turun."
+    },
+    {
+      "from": 17681,
+      "to": 18000,
+      "text": "Makan teratur tiga kali sehari dengan camilan sehat\ndi antaranya jauh lebih ramah untuk hormonmu\ndaripada pola makan yang asal-asalan."
+    },
+    {
+      "from": 18000,
+      "to": 18109,
+      "text": "Tubuhmu suka jadwal, sama seperti jam kerjamu."
+    },
+    {
+      "from": 18109,
+      "to": 18318,
+      "text": "Makanan manis menaikkan gula darah dengan cepat,\nlalu menjatuhkannya sama cepatnya."
+    },
+    {
+      "from": 18318,
+      "to": 18479,
+      "text": "Saat jatuh itulah kamu merasa lemas, mengantuk, dan\nmudah marah."
+    },
+    {
+      "from": 18479,
+      "to": 18610,
+      "text": "Otakmu butuh gula yang stabil, bukan roller coaster."
+    },
+    {
+      "from": 18610,
+      "to": 18733,
+      "text": "Pilih karbohidrat utuh: nasi merah, oat, dan ubi."
+    },
+    {
+      "from": 18733,
+      "to": 19002,
+      "text": "Mereka melepaskan energi perlahan, seperti api kecil\nyang menyala lama, bukan kembang api yang cepat\npadam."
+    },
+    {
+      "from": 19002,
+      "to": 19213,
+      "text": "Tambahkan protein atau lemak sehat di tiap makan,\nsupaya gula darahmu naik perlahan."
+    },
+    {
+      "from": 19213,
+      "to": 19442,
+      "text": "Kolagen adalah protein yang menjaga kulitmu kenyal,\ndan tubuhmu tidak bisa membuatnya tanpa vitamin C."
+    },
+    {
+      "from": 19442,
+      "to": 19624,
+      "text": "Satu buah jambu biji saja mengandung vitamin C lebih\nbanyak dari satu buah jeruk."
+    },
+    {
+      "from": 19624,
+      "to": 19795,
+      "text": "Jadi perawatan kulit terbaik kadang bukan di rak\nkosmetik, tapi di piringmu."
+    },
+    {
+      "from": 19795,
+      "to": 20011,
+      "text": "Produksi kolagenmu juga mulai menurun setelah usia\ndua puluh lima, jadi vitamin C makin penting."
+    },
+    {
+      "from": 20011,
+      "to": 20156,
+      "text": "Zat besi dari tumbuhan memang sulit diserap, tapi\nada triknya."
+    },
+    {
+      "from": 20156,
+      "to": 20352,
+      "text": "Makan bayam dengan tomat, atau tahu dengan paprika,\ndan penyerapan zat besinya naik."
+    },
+    {
+      "from": 20352,
+      "to": 20574,
+      "text": "Ini rahasia dapur yang murah: padukan sumber zat\nbesi dengan sumber vitamin C di setiap piring."
+    },
+    {
+      "from": 20574,
+      "to": 20747,
+      "text": "Tidak perlu suplemen mahal, cukup pasangan yang\ntepat di piring yang sama."
+    },
+    {
+      "from": 20747,
+      "to": 20894,
+      "text": "Jerawat yang muncul seminggu sebelum haid itu ulah\nprogesteron."
+    },
+    {
+      "from": 20894,
+      "to": 21046,
+      "text": "Hormon ini memicu kelenjar minyak memproduksi sebum\nlebih banyak."
+    },
+    {
+      "from": 21046,
+      "to": 21104,
+      "text": "Bukan salah sabun mukamu."
+    },
+    {
+      "from": 21104,
+      "to": 21347,
+      "text": "Menjaga pola makan dan tidur yang teratur justru\nlebih membantu daripada mengganti skincare tiap\nminggu."
+    },
+    {
+      "from": 21347,
+      "to": 21483,
+      "text": "Kulitmu adalah cermin hormonmu, bukan cermin harga\nkrimmu."
+    },
+    {
+      "from": 21483,
+      "to": 21647,
+      "text": "Kulitmu adalah organ terbesarmu, dan air adalah\npelembap pertamamu."
+    },
+    {
+      "from": 21647,
+      "to": 21819,
+      "text": "Saat tubuh dehidrasi, kulit jadi kusam dan garis\nhalus lebih terlihat."
+    },
+    {
+      "from": 21819,
+      "to": 22150,
+      "text": "Delapan gelas sehari memang bukan aturan saklek,\ntapi botol minum di meja kerjamu adalah pengingat\npaling murah untuk kulit yang sehat."
+    },
+    {
+      "from": 22150,
+      "to": 22366,
+      "text": "Minum air tidak akan menghapus keriput, tapi\ndehidrasi pasti membuatnya lebih kelihatan."
+    },
+    {
+      "from": 22366,
+      "to": 22599,
+      "text": "Dan ingat, krim pelembap bekerja dari luar, tapi air\nbekerja dari dalam, keduanya sama penting."
+    },
+    {
+      "from": 22599,
+      "to": 22832,
+      "text": "Makan besar terlalu dekat dengan jam tidur membuat\ntubuhmu sibuk mencerna saat seharusnya beristirahat."
+    },
+    {
+      "from": 22832,
+      "to": 22986,
+      "text": "Tidur jadi tidak nyenyak, dan hormon laparmu kacau\nkeesokan paginya."
+    },
+    {
+      "from": 22986,
+      "to": 23160,
+      "text": "Beri jarak dua sampai tiga jam antara makan malam\nterakhir dan waktu tidurmu."
+    },
+    {
+      "from": 23160,
+      "to": 23337,
+      "text": "Kalau lapar di malam hari, pilih yang ringan: pisang\natau segelas susu hangat."
+    },
+    {
+      "from": 23337,
+      "to": 23468,
+      "text": "Kementerian Kesehatan punya panduan sederhana: isi\npiringku."
+    },
+    {
+      "from": 23468,
+      "to": 23636,
+      "text": "Setengah piring sayur dan buah, seperempat\nkarbohidrat, seperempat lauk pauk."
+    },
+    {
+      "from": 23636,
+      "to": 23723,
+      "text": "Tidak perlu menghitung kalori tiap hari."
+    },
+    {
+      "from": 23723,
+      "to": 23904,
+      "text": "Kalau piringmu mengikuti pola ini, sebagian besar\nkebutuhan gizimu sudah terpenuhi."
+    },
+    {
+      "from": 23904,
+      "to": 24075,
+      "text": "Satu piring yang benar lebih ampuh daripada sepuluh\naplikasi penghitung kalori."
+    },
+    {
+      "from": 24075,
+      "to": 24258,
+      "text": "Serat membuatmu kenyang lebih lama karena dicerna\nperlahan dan menyerap air di usus."
+    },
+    {
+      "from": 24258,
+      "to": 24423,
+      "text": "Wanita yang cukup serat cenderung makan lebih\nsedikit tanpa merasa tersiksa."
+    },
+    {
+      "from": 24423,
+      "to": 24647,
+      "text": "Mulai dari yang mudah: tambahkan satu genggam sayur\ndi tiap makan, dan ganti camilan manis dengan buah."
+    },
+    {
+      "from": 24647,
+      "to": 24878,
+      "text": "Dua puluh lima gram sehari terdengar banyak, tapi\ntiga piring sayur dan dua buah sudah hampir\nmencapainya."
+    },
+    {
+      "from": 24878,
+      "to": 25058,
+      "text": "Jadi, tubuhmu bukan mesin yang rusak saat lapar\nsebelum haid atau ngidam cokelat."
+    },
+    {
+      "from": 25058,
+      "to": 25251,
+      "text": "Itu hormon dan gizimu yang sedang bicara, dan\nsekarang kamu sudah bisa mendengarkannya."
+    },
+    {
+      "from": 25251,
+      "to": 25358,
+      "text": "Fakta nomor berapa yang paling bikin kamu kaget?"
+    },
+    {
+      "from": 25358,
+      "to": 25405,
+      "text": "Tulis di komentar ya!"
+    }
+  ],
+  "shortIdx": [
+    1,
+    11,
+    13,
+    22
+  ],
+  "shortStarts": [
+    0,
+    878,
+    1638,
+    2434
+  ],
+  "shortDurs": [
+    878,
+    760,
+    796,
+    1104
+  ],
+  "totalShort": 3538,
+  "subsShort": [
+    {
+      "from": 0,
+      "to": 106,
+      "text": "Tubuhmu butuh zat besi dua kali lipat dari pria."
+    },
+    {
+      "from": 106,
+      "to": 225,
+      "text": "Delapan belas miligram sehari, lawan delapan\nmiligram."
+    },
+    {
+      "from": 225,
+      "to": 406,
+      "text": "Zat besi itu bahan baku sel darah merah yang\nmengantar oksigen ke seluruh tubuhmu."
+    },
+    {
+      "from": 406,
+      "to": 613,
+      "text": "Tapi justru wanita yang paling sering kekurangan,\nkarena darah hilang setiap bulan lewat haid."
+    },
+    {
+      "from": 613,
+      "to": 756,
+      "text": "Jadi kalau kamu gampang lelah, jangan langsung\nsalahkan begadang."
+    },
+    {
+      "from": 756,
+      "to": 878,
+      "text": "Bisa jadi tubuhmu sedang kehabisan bahan bakar\noksigen."
+    },
+    {
+      "from": 878,
+      "to": 1090,
+      "text": "Seminggu sebelum haid, tubuhmu membakar seratus\nsampai tiga ratus kalori lebih banyak setiap hari."
+    },
+    {
+      "from": 1090,
+      "to": 1205,
+      "text": "Itu kenapa kamu mendadak lapar dan ingin makan\nmanis."
+    },
+    {
+      "from": 1205,
+      "to": 1331,
+      "text": "Bukan kamu rakus, itu hormonmu yang sedang bekerja\nlembur."
+    },
+    {
+      "from": 1331,
+      "to": 1476,
+      "text": "Jadi jangan menghukum diri sendiri dengan diet ketat\ndi minggu itu."
+    },
+    {
+      "from": 1476,
+      "to": 1638,
+      "text": "Makanlah secukupnya, pilih yang mengenyangkan, dan\nbiarkan tubuhmu bekerja."
+    },
+    {
+      "from": 1638,
+      "to": 1764,
+      "text": "Satu malam kurang tidur saja sudah mengubah hormon\nlaparmu."
+    },
+    {
+      "from": 1764,
+      "to": 1847,
+      "text": "Ghrelin, hormon yang bikin lapar, naik."
+    },
+    {
+      "from": 1847,
+      "to": 1953,
+      "text": "Leptin, hormon yang memberi sinyal kenyang, turun."
+    },
+    {
+      "from": 1953,
+      "to": 2115,
+      "text": "Hasilnya besok kamu makan lebih banyak, terutama\nmakanan manis dan berlemak."
+    },
+    {
+      "from": 2115,
+      "to": 2279,
+      "text": "Jadi dietmu bisa gagal bukan karena niatmu lemah,\ntapi karena tidurmu kurang."
+    },
+    {
+      "from": 2279,
+      "to": 2434,
+      "text": "Tujuh sampai sembilan jam tidur adalah bagian dari\nprogram makan sehatmu."
+    },
+    {
+      "from": 2434,
+      "to": 2643,
+      "text": "Makanan manis menaikkan gula darah dengan cepat,\nlalu menjatuhkannya sama cepatnya."
+    },
+    {
+      "from": 2643,
+      "to": 2804,
+      "text": "Saat jatuh itulah kamu merasa lemas, mengantuk, dan\nmudah marah."
+    },
+    {
+      "from": 2804,
+      "to": 2935,
+      "text": "Otakmu butuh gula yang stabil, bukan roller coaster."
+    },
+    {
+      "from": 2935,
+      "to": 3058,
+      "text": "Pilih karbohidrat utuh: nasi merah, oat, dan ubi."
+    },
+    {
+      "from": 3058,
+      "to": 3327,
+      "text": "Mereka melepaskan energi perlahan, seperti api kecil\nyang menyala lama, bukan kembang api yang cepat\npadam."
+    },
+    {
+      "from": 3327,
+      "to": 3538,
+      "text": "Tambahkan protein atau lemak sehat di tiap makan,\nsupaya gula darahmu naik perlahan."
+    }
+  ]
+}
