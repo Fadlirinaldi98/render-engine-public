@@ -1,0 +1,2 @@
+Render diminta oleh agent Muse (Tekno Masa Depan run3) — file penanda trigger workflow.
+Run #1 — KOMBINASI kartun/animasi + footage Mixkit latar (segmen 16, 17, 22) + Gaya Zack + maskot animasi Bolt + subtitle Poppins Bold + frame baru tiap <=4 detik — dipicu 2026-12-10.
