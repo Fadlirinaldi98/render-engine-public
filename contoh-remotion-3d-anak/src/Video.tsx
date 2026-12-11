@@ -110,22 +110,22 @@ type Act = "pointUp" | "wave" | "jump" | "clap" | "think" | "present" | "armsUp"
 const Kid: React.FC<{ f: number; who: "kai" | "leo"; expr: Expr; act: Act; pos?: number[]; ry?: number; scale?: number; ph?: number }> =
   ({ f, who, expr, act, pos = [0, 0, 0], ry = 0, scale = 1, ph = 0 }) => {
     const t = f / FPS + ph;
-    const shirt = who === "kai" ? "#e83a2e" : "#ffc21f";
-    const shirtD = who === "kai" ? "#c42a20" : "#f0a500";
-    const pants = who === "kai" ? "#2b6fd6" : "#35a852";
-    const pantsD = who === "kai" ? "#1f55ab" : "#27853f";
-    const skin = who === "kai" ? "#f7b978" : "#e89a5f";
-    const skinD = who === "kai" ? "#e8935a" : "#d17f45";
-    const hair = who === "kai" ? "#26221f" : "#6b3d1c";
-    const shoe = who === "kai" ? "#ffffff" : "#e83a2e";
+    const shirt = who === "kai" ? "#ff7a66" : "#ffd94d";
+    const shirtD = who === "kai" ? "#f2604f" : "#f7b733";
+    const pants = who === "kai" ? "#6db3f2" : "#7ed491";
+    const pantsD = who === "kai" ? "#4a90d9" : "#57b96e";
+    const skin = who === "kai" ? "#ffd9b3" : "#f7c491";
+    const skinD = who === "kai" ? "#f7bd8a" : "#eda96f";
+    const hair = who === "kai" ? "#5a4232" : "#a06a3b";
+    const shoe = who === "kai" ? "#ffffff" : "#ff8a75";
     const jumpAmp = act === "jump" ? 0.34 : act === "dance" ? 0.12 : 0.045;
     const jumpF = act === "jump" ? 7.5 : 5.2;
     const bounce = Math.abs(Math.sin(t * jumpF)) * jumpAmp;
     const squash = 1 - Math.abs(Math.sin(t * jumpF)) * 0.03 + Math.sin(t * 2.4) * 0.01;
     const sway = act === "dance" ? Math.sin(t * 7) * 0.14 : Math.sin(t * 2.6) * 0.035;
     const blink = ((f + (who === "leo" ? 31 : 0)) % 84) > 79 ? 0.08 : 1;
-    const eyeS = expr === "wow" ? 1.25 : expr === "laugh" ? 0.75 : 1.08;
-    const browY = expr === "wow" ? 0.06 : 0;
+    const eyeS = expr === "wow" ? 1.12 : expr === "laugh" ? 0.85 : 1;
+    const browY = 0;
     const lookY = act === "pointUp" || act === "lookUp" || act === "armsUp" ? 0.05 : 0.01;
     const lookX = Math.sin(t * 1.6) * 0.025;
     const wave = Math.sin(t * 10) * 0.45;
@@ -175,7 +175,7 @@ const Kid: React.FC<{ f: number; who: "kai" | "leo"; expr: Expr; act: Act; pos?:
             <mesh position={[0, -0.14, 0]}><capsuleGeometry args={[0.16, 0.2, 8, 18]} /><M c={pants} r={0.85} /></mesh>
             <Cyl p={[0, -0.34, 0]} s={[0.17, 0.11, 0.17]} c={pantsD} r={0.85} />
             <Sph p={[0, -0.44, 0.08]} s={[0.175, 0.14, 0.28]} c={shoe} r={0.45} />
-            <Sph p={[0, -0.51, 0.1]} s={[0.19, 0.07, 0.31]} c={who === "kai" ? "#e83a2e" : "#ffffff"} r={0.6} />
+            <Sph p={[0, -0.51, 0.1]} s={[0.19, 0.07, 0.31]} c={who === "kai" ? "#ff8a75" : "#ffffff"} r={0.6} />
             <Sph p={[0, -0.38, 0.3]} s={[0.145, 0.095, 0.1]} c={shoe} r={0.4} />
           </group>
         ))}
@@ -184,42 +184,41 @@ const Kid: React.FC<{ f: number; who: "kai" | "leo"; expr: Expr; act: Act; pos?:
         <Sph p={[0, 0.8, 0.28]} s={[0.34, 0.37, 0.22]} c={shirt} r={0.82} />
         <Tor p={[0, 0.78, 0.05]} s={[0.47, 0.44, 0.55]} c="#ffffff" r={0.85} rot={[Math.PI / 2.15, 0, 0]} />
         <Sph p={[0, 1.08, 0.45]} s={[0.13, 0.13, 0.05]} c="#ffffff" r={0.6} />
-        <Sph p={[0, 1.08, 0.49]} s={[0.085, 0.085, 0.04]} c={who === "kai" ? "#ffc21f" : "#e83a2e"} e={who === "kai" ? "#f0a500" : "#c42a20"} r={0.5} />
+        <Sph p={[0, 1.08, 0.49]} s={[0.085, 0.085, 0.04]} c={who === "kai" ? "#ffd94d" : "#ff8a75"} e={who === "kai" ? "#f7b733" : "#f2604f"} r={0.5} />
         <Tor p={[0, 1.42, 0.04]} s={[0.3, 0.27, 0.55]} c={shirtD} r={0.85} rot={[Math.PI / 2.25, 0, 0]} />
         <Arm side={-1} rot={al} /><Arm side={1} rot={ar} />
         <Cyl p={[0, 1.5, 0.02]} s={[0.155, 0.2, 0.155]} c={skinD} r={0.6} />
-        <group position={[0, 1.98, 0.02]} rotation={[headPitch, lookX * 2.6, headTilt]}>
-          <mesh scale={[0.64, 0.61, 0.58]}><sphereGeometry args={[1, 40, 30]} />
-            <meshStandardMaterial color={skin} roughness={0.52} emissive="#8a4a1c" emissiveIntensity={0.06} /></mesh>
+        <group position={[0, 2.04, 0.02]} rotation={[headPitch, lookX * 2.6, headTilt]} scale={0.86}>
+          <mesh scale={[0.6, 0.58, 0.55]}><sphereGeometry args={[1, 40, 30]} />
+            <meshStandardMaterial color={skin} roughness={0.52} emissive="#c98a5a" emissiveIntensity={0.05} /></mesh>
           {[-1, 1].map((s) => (
             <group key={s}>
-              <Sph p={[s * 0.38, -0.29, 0.34]} s={[0.27, 0.23, 0.23]} c={skin} r={0.55} />
-              <Sph p={[s * 0.62, -0.05, 0]} s={[0.14, 0.185, 0.11]} c={skin} r={0.55} />
-              <Sph p={[s * 0.68, -0.05, 0.035]} s={[0.072, 0.115, 0.058]} c="#f49b7a" r={0.6} />
+              <Sph p={[s * 0.33, -0.3, 0.26]} s={[0.16, 0.14, 0.14]} c={skin} r={0.55} />
+              <Sph p={[s * 0.58, -0.05, 0]} s={[0.11, 0.15, 0.09]} c={skin} r={0.55} />
+              <Sph p={[s * 0.63, -0.05, 0.03]} s={[0.055, 0.09, 0.045]} c="#ffb59a" r={0.6} />
             </group>
           ))}
-          <Sph p={[0, -0.45, 0.28]} s={[0.25, 0.17, 0.21]} c={skin} r={0.55} />
+          <Sph p={[0, -0.44, 0.24]} s={[0.2, 0.14, 0.17]} c={skin} r={0.55} />
           {who === "kai" ? (
             <group>
-              <Sph p={[0, 0.4, -0.3]} s={[0.56, 0.42, 0.36]} c={hair} r={0.72} />
-              {[-0.42, -0.21, 0, 0.21, 0.42].map((x, i) => (
-                <Cone key={i} p={[x, 0.68 - Math.abs(x) * 0.35, 0.18 - Math.abs(x) * 0.3]}
-                  s={[0.17, 0.42, 0.17]} c={hair} rot={[-0.35, 0, -x * 0.9]} />
+              <Sph p={[0, 0.34, -0.24]} s={[0.6, 0.46, 0.42]} c={hair} r={0.75} />
+              {[-0.4, -0.2, 0, 0.2, 0.4].map((x, i) => (
+                <Sph key={i} p={[x, 0.5 - Math.abs(x) * 0.28, 0.3]} s={[0.2, 0.18, 0.18]} c={i % 2 ? "#6b4e38" : hair} r={0.75} />
               ))}
-              <Cone p={[0, 0.78, -0.15]} s={[0.2, 0.5, 0.2]} c={hair} rot={[-0.5, 0, 0.15]} />
+              <Sph p={[0.12, 0.66, 0.02]} s={[0.24, 0.2, 0.22]} c={hair} r={0.75} />
+              <Sph p={[-0.22, 0.62, -0.1]} s={[0.2, 0.17, 0.2]} c="#6b4e38" r={0.75} />
               {[-1, 1].map((s) => (
-                <mesh key={s} position={[s * 0.55, 0.15, -0.12]} rotation={[0.1, 0, s * 0.25]}>
-                  <capsuleGeometry args={[0.18, 0.3, 8, 18]} /><M c={hair} r={0.72} /></mesh>
+                <Sph key={s} p={[s * 0.54, 0.14, -0.1]} s={[0.18, 0.26, 0.24]} c={hair} r={0.75} />
               ))}
             </group>
           ) : (
             <group>
               <Sph p={[0, 0.42, -0.28]} s={[0.58, 0.44, 0.38]} c={hair} r={0.72} />
               {[-0.45, -0.23, 0, 0.23, 0.45].map((x, i) => (
-                <Sph key={i} p={[x, 0.55 - Math.abs(x) * 0.22, 0.32]} s={[0.19, 0.19, 0.19]} c={i % 2 ? "#7d4c24" : hair} r={0.72} />
+                <Sph key={i} p={[x, 0.55 - Math.abs(x) * 0.22, 0.32]} s={[0.19, 0.19, 0.19]} c={i % 2 ? "#b57f47" : hair} r={0.72} />
               ))}
               {[-0.3, 0, 0.3].map((x, i) => (
-                <Sph key={i} p={[x, 0.72, 0.05]} s={[0.21, 0.21, 0.21]} c={i % 2 ? hair : "#7d4c24"} r={0.72} />
+                <Sph key={i} p={[x, 0.72, 0.05]} s={[0.21, 0.21, 0.21]} c={i % 2 ? hair : "#b57f47"} r={0.72} />
               ))}
               {[-1, 1].map((s) => (
                 <group key={s}>
@@ -230,37 +229,42 @@ const Kid: React.FC<{ f: number; who: "kai" | "leo"; expr: Expr; act: Act; pos?:
             </group>
           )}
           {[-1, 1].map((s) => (
-            <group key={s} position={[s * 0.24, 0.03, 0.51]}>
-              <Sph p={[0, 0, 0]} s={[0.145 * eyeS, 0.18 * eyeS * blink, 0.072]} c="#ffffff" r={0.16} />
-              <Sph p={[lookX, lookY, 0.052]} s={[0.095 * eyeS, 0.12 * eyeS * blink, 0.048]} c="#5a3a1c" r={0.16} />
-              <Sph p={[lookX, lookY, 0.1]} s={[0.045 * eyeS, 0.062 * eyeS * blink, 0.03]} c="#160d06" r={0.16} />
-              <Sph p={[lookX + 0.04, 0.065, 0.125]} s={[0.03, 0.03, 0.016]} c="#ffffff" e="#ffffff" />
-              <Sph p={[lookX - 0.035, -0.045, 0.12]} s={[0.017, 0.017, 0.013]} c="#ffffff" e="#ffffff" />
-              <mesh position={[0, 0.27 + browY, 0.05]} rotation={[0, 0, Math.PI / 2 + s * (expr === "wow" ? -0.2 : 0.05)]}>
-                <capsuleGeometry args={[0.035, 0.15, 6, 12]} /><M c={hair} r={0.7} />
-              </mesh>
+            <group key={s} position={[s * 0.22, 0.02, 0.5]}>
+              {expr === "laugh" ? (
+                <mesh position={[0, -0.01, 0.02]} rotation={[0, 0, 0]} scale={[0.085, 0.06, 0.5]}>
+                  <torusGeometry args={[1, 0.3, 10, 28, Math.PI]} /><M c="#5a3a28" r={0.5} />
+                </mesh>
+              ) : (
+                <group>
+                  <Sph p={[0, 0, 0]} s={[0.062 * eyeS, 0.08 * eyeS * blink, 0.04]} c="#4a2f22" r={0.2} />
+                  <Sph p={[lookX + 0.022, 0.032, 0.035]} s={[0.02, 0.02, 0.014]} c="#ffffff" e="#ffffff" />
+                </group>
+              )}
             </group>
           ))}
-          <Sph p={[0, -0.14, 0.58]} s={[0.075, 0.095, 0.075]} c={skinD} r={0.5} />
+          <Sph p={[0, -0.13, 0.54]} s={[0.045, 0.055, 0.045]} c={skinD} r={0.5} />
           {[-1, 1].map((s) => (
-            <Sph key={s} p={[s * 0.4, -0.22, 0.45]} s={[0.14, 0.088, 0.05]} c="#f78f6d" op={0.85} r={0.7} />
+            <Sph key={s} p={[s * 0.36, -0.2, 0.42]} s={[0.15, 0.09, 0.045]} c="#ffb59a" op={0.65} r={0.7} />
           ))}
           {expr === "wow" ? (
-            <group position={[0, -0.33, 0.55]}>
-              <Sph p={[0, 0, 0]} s={[0.1, 0.145, 0.072]} c="#7a2e22" r={0.45} />
-              <Sph p={[0, -0.07, 0.05]} s={[0.068, 0.055, 0.045]} c="#e87a7a" r={0.45} />
+            <group position={[0, -0.3, 0.52]}>
+              <Sph p={[0, 0, 0]} s={[0.062, 0.082, 0.045]} c="#b85a4a" r={0.45} />
+              <Sph p={[0, -0.04, 0.032]} s={[0.042, 0.034, 0.03]} c="#ffa8a0" r={0.45} />
             </group>
           ) : expr === "think" ? (
-            <group position={[0.04, -0.35, 0.56]} rotation={[0, 0, 0.18]}>
-              <mesh scale={[0.13, 0.07, 0.5]}><torusGeometry args={[1, 0.2, 10, 28, Math.PI]} /><M c="#7a2e22" r={0.5} /></mesh>
+            <group position={[0.03, -0.27, 0.53]} rotation={[0, 0, Math.PI + 0.22]} scale={[0.11, 0.085, 0.5]}>
+              <torusGeometry args={[1, 0.24, 10, 28, Math.PI]} /><M c="#b85a4a" r={0.5} />
             </group>
           ) : (
-            <group position={[0, -0.28, 0.55]}>
-              <Sph p={[0, -0.03, 0]} s={[expr === "laugh" ? 0.2 : 0.17, expr === "laugh" ? 0.14 : 0.11, 0.06]} c="#7a2e22" r={0.45} />
-              <Sph p={[0, 0.025, 0.04]} s={[0.13, 0.05, 0.04]} c="#ffffff" r={0.3} />
-              <Sph p={[0, -0.09, 0.04]} s={[0.09, 0.05, 0.04]} c="#e87a7a" r={0.45} />
-              <mesh rotation={[0, 0, Math.PI]} scale={[0.2, 0.15, 0.5]}>
-                <torusGeometry args={[1, 0.14, 10, 28, Math.PI]} /><M c="#8a3a2a" r={0.5} />
+            <group position={[0, expr === "laugh" ? -0.29 : -0.26, 0.53]}>
+              {expr === "laugh" && (
+                <group>
+                  <Sph p={[0, -0.035, -0.01]} s={[0.13, 0.095, 0.04]} c="#b85a4a" r={0.45} />
+                  <Sph p={[0, -0.075, 0.02]} s={[0.075, 0.045, 0.03]} c="#ffa8a0" r={0.45} />
+                </group>
+              )}
+              <mesh rotation={[0, 0, Math.PI]} scale={[expr === "laugh" ? 0.17 : 0.14, 0.115, 0.5]}>
+                <torusGeometry args={[1, 0.2, 10, 28, Math.PI]} /><M c="#b85a4a" r={0.5} />
               </mesh>
             </group>
           )}
@@ -278,25 +282,20 @@ const Sun = ({ p, f, s = 1, warm = false }: any) => {
       {Array.from({ length: 12 }).map((_, i) => {
         const a = (i / 12) * Math.PI * 2 + t * 0.25;
         const len = 0.42 + Math.sin(t * 3 + i * 1.7) * 0.1;
-        return <Cone key={i} p={[Math.cos(a) * 1.12, Math.sin(a) * 1.12, -0.05]} s={[0.16, len, 0.16]}
-          c={warm ? "#ff8a3d" : "#ffb300"} e={warm ? "#ff6a1a" : "#f59a05"} rot={[0, 0, a - Math.PI / 2]} />;
+        return <mesh key={i} position={[Math.cos(a) * 1.14, Math.sin(a) * 1.14, -0.05]} rotation={[0, 0, a - Math.PI / 2]}>
+          <capsuleGeometry args={[0.13, len * 0.62, 8, 16]} />
+          <M c={warm ? "#ffb27a" : "#ffd94d"} e={warm ? "#ff9a5a" : "#ffc21f"} /></mesh>;
       })}
       <Sph p={[0, 0, 0]} s={[0.85, 0.85, 0.7]} c={warm ? "#ffa64d" : "#ffd21f"} e={warm ? "#ff8a2b" : "#ffb300"} r={0.35} />
       {[-1, 1].map((sd) => (
-        <group key={sd} position={[sd * 0.3, 0.14, 0.68]}>
-          <Sph p={[0, 0, 0]} s={[0.11, 0.14, 0.05]} c="#ffffff" r={0.2} />
-          <Sph p={[0, 0, 0.04]} s={[0.055, 0.075, 0.035]} c="#3a2412" r={0.2} />
-          <Sph p={[0.025, 0.04, 0.07]} s={[0.02, 0.02, 0.015]} c="#ffffff" e="#ffffff" />
-        </group>
-      ))}
-      {[-1, 1].map((sd) => <Sph key={sd} p={[sd * 0.52, -0.14, 0.62]} s={[0.14, 0.09, 0.05]} c="#ff9a6d" op={0.9} />)}
-      <group position={[0, -0.16, 0.7]}>
-        <Sph p={[0, -0.02, 0]} s={[0.2, 0.12, 0.05]} c="#8a4a12" r={0.45} />
-        <Sph p={[0, 0.03, 0.03]} s={[0.15, 0.05, 0.035]} c="#ffffff" r={0.3} />
-        <mesh rotation={[0, 0, Math.PI]} scale={[0.26, 0.18, 0.5]}>
-          <torusGeometry args={[1, 0.13, 10, 28, Math.PI]} /><M c="#8a4a12" r={0.5} />
+        <mesh key={sd} position={[sd * 0.28, 0.1, 0.68]} scale={[0.085, 0.06, 0.5]}>
+          <torusGeometry args={[1, 0.3, 10, 28, Math.PI]} /><M c="#a86a2b" r={0.5} />
         </mesh>
-      </group>
+      ))}
+      {[-1, 1].map((sd) => <Sph key={sd} p={[sd * 0.5, -0.1, 0.62]} s={[0.13, 0.08, 0.045]} c="#ffb59a" op={0.8} />)}
+      <mesh position={[0, -0.14, 0.7]} rotation={[0, 0, Math.PI]} scale={[0.16, 0.12, 0.5]}>
+        <torusGeometry args={[1, 0.22, 10, 28, Math.PI]} /><M c="#a86a2b" r={0.5} />
+      </mesh>
     </group>
   );
 };
@@ -490,7 +489,7 @@ const Prism = ({ p, f }: any) => (
 );
 const Magnifier = ({ p, f }: any) => (
   <group position={[p[0], p[1] + Math.sin(f * 0.045) * 0.08, p[2]]} rotation={[0, 0, -0.3]}>
-    <Tor p={[0, 0, 0]} s={[0.85, 0.85, 0.42]} c="#e83a2e" r={0.45} />
+    <Tor p={[0, 0, 0]} s={[0.85, 0.85, 0.42]} c="#ff8a75" r={0.45} />
     <mesh><circleGeometry args={[0.72, 36]} />
       <meshStandardMaterial color="#cfeeff" transparent opacity={0.3} roughness={0.05} side={THREE.DoubleSide} /></mesh>
     <Cyl p={[0.62, -0.95, 0]} s={[0.13, 0.95, 0.13]} c="#8a5a2b" map={woodTex(1, 1)} rot={[0, 0, 0.55]} />
@@ -501,9 +500,9 @@ const Magnifier = ({ p, f }: any) => (
 // ---------- themes ----------
 const DAY: [string, string, string] = ["#1288e0", "#4db8f7", "#c8f0ff"];
 const DAY2: [string, string, string] = ["#0f7fd4", "#45b0f2", "#ffeec2"];
-const SUNSET: [string, string, string] = ["#5a3a9e", "#e86a8a", "#ffb84d"];
-const SUNSET2: [string, string, string] = ["#7a3a8e", "#f28a5e", "#ffd98a"];
-const PINK: [string, string, string] = ["#8a4ab8", "#f28ab8", "#ffe3c8"];
+const SUNSET: [string, string, string] = ["#f7a8c4", "#ffb59a", "#ffe3b3"];
+const SUNSET2: [string, string, string] = ["#f9b8c8", "#ffc49a", "#ffedc2"];
+const PINK: [string, string, string] = ["#f7b8dc", "#ffc8dc", "#fff0d6"];
 const THEMES: { sky: [string, string, string]; fog: string }[] = [
   { sky: DAY, fog: "#bfe8fa" }, { sky: DAY2, fog: "#bfe8fa" }, { sky: DAY, fog: "#bfe8fa" },
   { sky: DAY, fog: "#bfe8fa" }, { sky: DAY, fog: "#bfe8fa" }, { sky: DAY2, fog: "#bfe8fa" },
@@ -824,7 +823,7 @@ export const Contoh3D: React.FC = () => {
       </div>
       <div style={{
         position: "absolute", inset: 0, pointerEvents: "none",
-        background: "radial-gradient(ellipse 95% 82% at 50% 42%, rgba(255,220,130,0.10) 0%, rgba(0,0,0,0) 55%, rgba(18,58,90,0.34) 100%)",
+        background: "radial-gradient(ellipse 95% 82% at 50% 42%, rgba(255,220,130,0.10) 0%, rgba(0,0,0,0) 55%, rgba(90,140,190,0.14) 100%)",
       }} />
       <div style={{
         position: "absolute", top: 44, left: 44, fontFamily: "Poppins, sans-serif", fontWeight: 700,
