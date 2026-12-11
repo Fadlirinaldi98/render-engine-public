@@ -1,0 +1,52 @@
+name: Contoh Remotion 3D
+on:
+  workflow_dispatch:
+  push:
+    paths: ["contoh-remotion-3d.zip", ".github/workflows/contoh-remotion-3d.yml"]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          unzip -q contoh-remotion-3d.zip
+          mv repo-ready/contoh-remotion-3d ./contoh-remotion-3d
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: contoh-remotion-3d/package-lock.json }
+      - name: Install deps + Chrome libs
+        working-directory: contoh-remotion-3d
+        run: |
+          npm ci --no-audit --no-fund
+          npx remotion browser ensure
+      - name: Render chunk
+        working-directory: contoh-remotion-3d
+        run: |
+          START=$(( ${{ matrix.chunk }} * 408 ))
+          END=$(( START + 407 ))
+          if [ $END -gt 1629 ]; then END=1629; fi
+          npx remotion render src/index.ts Contoh3D chunk-${{ matrix.chunk }}.mp4 --scale=1.3333333333333333 --concurrency=2 --codec=h264 --crf=17 --frames=$START-$END
+      - uses: actions/upload-artifact@v4
+        with: { name: chunk-${{ matrix.chunk }}, path: contoh-remotion-3d/chunk-${{ matrix.chunk }}.mp4 }
+  assemble:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: chunk-*, merge-multiple: true }
+      - name: Concat + release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          printf "file 'chunk-0.mp4'\nfile 'chunk-1.mp4'\nfile 'chunk-2.mp4'\nfile 'chunk-3.mp4'\n" > list.txt
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy contoh-remotion-3d-madu-3000-tahun.mp4
+          ffprobe -v error -show_entries stream=width,height,codec_name -show_entries format=duration contoh-remotion-3d-madu-3000-tahun.mp4
+          gh release delete contoh-remotion-3d --yes --cleanup-tag || true
+          gh release create contoh-remotion-3d contoh-remotion-3d-madu-3000-tahun.mp4 --title "Contoh Remotion 3D" --notes "Contoh Short 3D gaya Zack, madu 3000 tahun. TIDAK untuk upload, hanya penilaian user."
