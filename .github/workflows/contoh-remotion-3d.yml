@@ -34,7 +34,9 @@ jobs:
           if [ $END -gt 1629 ]; then END=1629; fi
           npx remotion render src/index.ts Contoh3D chunk-${{ matrix.chunk }}.mp4 --scale=1.3333333333333333 --concurrency=2 --codec=h264 --crf=17 --frames=$START-$END
       - uses: actions/upload-artifact@v4
-        with: { name: chunk-${{ matrix.chunk }}, path: contoh-remotion-3d/chunk-${{ matrix.chunk }}.mp4 }
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: contoh-remotion-3d/chunk-${{ matrix.chunk }}.mp4
   assemble:
     needs: render
     runs-on: ubuntu-latest
