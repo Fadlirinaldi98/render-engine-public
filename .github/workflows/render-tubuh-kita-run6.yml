@@ -1,0 +1,152 @@
+name: Render Tubuh Kita run6 — Remotion KOMBINASI (1080p + Short 2K)
+
+# Repo publik render-engine-public, proyek tubuh-kita-run6-remotion/ (TERPISAH per channel).
+# Trigger push hanya pada file penanda RENDER_ME.txt supaya run tidak
+# mulai sebelum semua aset .b64 selesai di-push.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip staging
+        run: unzip -q tubuh-kita-run6-remotion.zip && ls -la
+
+      - name: Bebaskan disk runner (pelajaran 2026-12-08/09 — render 1 jam+ gagal "No space left on device")
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: tubuh-kita-run6-remotion
+        run: npm ci
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: tubuh-kita-run6-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Decode aset biner (.b64 -> file asli)
+        run: |
+          cd tubuh-kita-run6-remotion/public
+          for p in $(find . -name '*.b64.part*' | sed 's/\.part[0-9]*$//' | sort -u); do cat $(ls $p.part* | sort) > "$p"; done
+          find . -name '*.b64' | while read f; do base64 -d "$f" > "${f%.b64}"; done
+          find . -type f | sort
+
+      - name: Render video panjang 1920x1080
+        working-directory: tubuh-kita-run6-remotion
+        run: node render-long.mjs
+
+      - name: Verifikasi video panjang (1080p, durasi ~795 dtk, ada audio)
+        working-directory: tubuh-kita-run6-remotion
+        run: |
+          F=out/tubuh-kita-run6-1080p.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "long: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1920,1080" ]; then echo "ERROR: bukan 1920x1080 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>700 && $DUR<900)}" || { echo "ERROR: durasi di luar 700-900 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      # Langkah artifact DIHAPUS 2026-12-09 (kuota penyimpanan artifact GitHub Free penuh: 0.5/0.5 GB — run #1 gagal di tahap ini; Release di bawah adalah jalur unduhan)
+      - name: Terbitkan juga sebagai aset Release (agar bisa diunduh & diverifikasi)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh tubuh-kita-run6-remotion/out/tubuh-kita-run6-1080p.mp4
+          TAG="tubuh-kita-run6-long-1"
+          gh release create "$TAG" --title "Tubuh Kita run6 — video panjang 1080p " --notes "Render Remotion KOMBINASI (kartun/animasi 3D + footage bebas lisensi Mixkit) + Gaya Zack + maskot animasi Otak + subtitle Poppins Bold + frame baru tiap <=4 detik. Belum diupload ke YouTube — menunggu verifikasi induk." || true
+          gh release upload "$TAG" tubuh-kita-run6-remotion/out/tubuh-kita-run6-1080p.mp4 --clobber
+
+  render-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip staging
+        run: unzip -q tubuh-kita-run6-remotion.zip && ls -la
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: tubuh-kita-run6-remotion
+        run: npm ci
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: tubuh-kita-run6-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Decode aset biner (.b64 -> file asli)
+        run: |
+          cd tubuh-kita-run6-remotion/public
+          for p in $(find . -name '*.b64.part*' | sed 's/\.part[0-9]*$//' | sort -u); do cat $(ls $p.part* | sort) > "$p"; done
+          find . -name '*.b64' | while read f; do base64 -d "$f" > "${f%.b64}"; done
+          find . -type f | sort
+
+      - name: Render Short 1440x2560 (2K, ~2 menit)
+        working-directory: tubuh-kita-run6-remotion
+        run: node render-short.mjs
+
+      - name: Verifikasi Short (1440x2560, durasi ~114 dtk, ada audio)
+        working-directory: tubuh-kita-run6-remotion
+        run: |
+          F=out/tubuh-kita-run6-short-2k.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "short: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1440,2560" ]; then echo "ERROR: bukan 1440x2560 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>100 && $DUR<140)}" || { echo "ERROR: durasi di luar 100-140 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      # Langkah artifact DIHAPUS 2026-12-09 (kuota penyimpanan artifact GitHub Free penuh: 0.5/0.5 GB — run #1 gagal di tahap ini; Release di bawah adalah jalur unduhan)
+      - name: Terbitkan juga sebagai aset Release (agar bisa diunduh & diverifikasi)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh tubuh-kita-run6-remotion/out/tubuh-kita-run6-short-2k.mp4
+          TAG="tubuh-kita-run6-short-1"
+          gh release create "$TAG" --title "Tubuh Kita run6 — Short 2K 2 menit " --notes "Render Remotion KOMBINASI + referensi Xenost untuk Shorts + maskot animasi Otak + subtitle Poppins Bold. Belum diupload ke YouTube — menunggu verifikasi induk." || true
+          gh release upload "$TAG" tubuh-kita-run6-remotion/out/tubuh-kita-run6-short-2k.mp4 --clobber
