@@ -1,0 +1,153 @@
+name: Render Gaya Wanita run5 — Remotion-first (1080p + Short 2K)
+
+# Proyek Remotion: repo PUBLIK render-engine-public, folder gaya-wanita-run5-remotion/ (folder BARU, terpisah dari
+# run1 gaya-wanita-remotion/, run2 dan run3 — tidak saling menimpa).
+# Trigger push hanya pada file penanda RENDER_ME.txt supaya run tidak mulai
+# sebelum semua aset .b64 selesai di-push.
+# TIDAK ADA langkah "Upload artifact" (kuota artifact GitHub Free penuh 0,5/0,5 GB —
+# Release adalah jalur unduhan; pelajaran 2026-12-09).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip staging
+        run: unzip -q gaya-wanita-run5-remotion.zip && ls -la
+
+      - name: Bebaskan disk runner (video panjang 1 jam+ rawan kehabisan disk)
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: gaya-wanita-run5-remotion
+        run: npm ci
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: gaya-wanita-run5-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Decode aset biner (.b64 -> file asli)
+        run: |
+          cd gaya-wanita-run5-remotion/public
+          for p in $(find . -name '*.b64.part*' | sed 's/\.part[0-9]*$//' | sort -u); do cat $(ls $p.part* | sort) > "$p"; done
+          find . -name '*.b64' | while read f; do base64 -d "$f" > "${f%.b64}"; done
+          find . -type f | sort
+
+      - name: Render video panjang 1920x1080
+        working-directory: gaya-wanita-run5-remotion
+        run: node render-long.mjs
+
+      - name: Verifikasi video panjang (1920x1080, durasi <900 dtk, ada audio)
+        working-directory: gaya-wanita-run5-remotion
+        run: |
+          F=out/gaya-wanita-run5-1080p.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "long: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1920,1080" ]; then echo "ERROR: bukan 1920x1080 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>700 && $DUR<900)}" || { echo "ERROR: durasi di luar 700-900 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Terbitkan sebagai aset Release (agar bisa diunduh & diverifikasi)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh gaya-wanita-run5-remotion/out/gaya-wanita-run5-1080p.mp4
+          TAG="gaya-wanita-run5-long-1"
+          gh release create "$TAG" --title "Gaya Wanita run5 — video panjang 1080p" --notes "Render Remotion-first 100% motion grafis ilustratif. Belum diupload ke YouTube — menunggu verifikasi agent." || true
+          gh release upload "$TAG" gaya-wanita-run5-remotion/out/gaya-wanita-run5-1080p.mp4 --clobber
+
+  render-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip staging
+        run: unzip -q gaya-wanita-run5-remotion.zip && ls -la
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: gaya-wanita-run5-remotion
+        run: npm ci
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: gaya-wanita-run5-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Decode aset biner (.b64 -> file asli)
+        run: |
+          cd gaya-wanita-run5-remotion/public
+          for p in $(find . -name '*.b64.part*' | sed 's/\.part[0-9]*$//' | sort -u); do cat $(ls $p.part* | sort) > "$p"; done
+          find . -name '*.b64' | while read f; do base64 -d "$f" > "${f%.b64}"; done
+          find . -type f | sort
+
+      - name: Render Short 1440x2560 (2K, 2 menit)
+        working-directory: gaya-wanita-run5-remotion
+        run: node render-short.mjs
+
+      - name: Verifikasi Short (1440x2560, durasi ~120 dtk, ada audio)
+        working-directory: gaya-wanita-run5-remotion
+        run: |
+          F=out/gaya-wanita-run5-short-2k.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "short: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1440,2560" ]; then echo "ERROR: bukan 1440x2560 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>112 && $DUR<132)}" || { echo "ERROR: durasi di luar 112-132 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Terbitkan sebagai aset Release (agar bisa diunduh & diverifikasi)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh gaya-wanita-run5-remotion/out/gaya-wanita-run5-short-2k.mp4
+          TAG="gaya-wanita-run5-short-1"
+          gh release create "$TAG" --title "Gaya Wanita run5 — Short 2K 2 menit" --notes "Render Remotion-first 100% motion grafis ilustratif. Belum diupload ke YouTube — menunggu verifikasi agent." || true
+          gh release upload "$TAG" gaya-wanita-run5-remotion/out/gaya-wanita-run5-short-2k.mp4 --clobber
