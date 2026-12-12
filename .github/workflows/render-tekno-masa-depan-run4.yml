@@ -1,0 +1,150 @@
+name: Render Tekno Masa Depan run4 — Remotion 100% MG (1080p + Short 2K)
+
+# Proyek Remotion: <repo>/tekno-masa-depan-run4-remotion/
+# Trigger push hanya pada file penanda RENDER_ME.txt supaya run tidak
+# mulai sebelum semua aset .b64 selesai di-push.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip staging
+        run: unzip -q tekno-masa-depan-run4-remotion.zip && ls -la
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: tekno-masa-depan-run4-remotion
+        run: npm ci
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: tekno-masa-depan-run4-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Decode aset biner (.b64 -> file asli)
+        run: |
+          cd tekno-masa-depan-run4-remotion/public
+          for p in $(find . -name '*.b64.part*' | sed 's/\.part[0-9]*$//' | sort -u); do cat $(ls $p.part* | sort) > "$p"; done
+          find . -name '*.b64' | while read f; do base64 -d "$f" > "${f%.b64}"; done
+          find . -type f | sort
+
+      - name: Render video panjang 1920x1080
+        working-directory: tekno-masa-depan-run4-remotion
+        run: node render-long.mjs
+
+      - name: Verifikasi video panjang (1080p, durasi ~789 dtk, ada audio)
+        working-directory: tekno-masa-depan-run4-remotion
+        run: |
+          F=out/tekno-run4-1080p.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "long: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1920,1080" ]; then echo "ERROR: bukan 1920x1080 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>760 && $DUR<820)}" || { echo "ERROR: durasi di luar 760-820 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Terbitkan juga sebagai aset Release (agar bisa diunduh & diverifikasi)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh tekno-masa-depan-run4-remotion/out/tekno-run4-1080p.mp4
+          TAG="tekno-run4-long-1"
+          gh release create "$TAG" --title "Tekno Masa Depan run4 — video panjang 1080p (release 1)" --notes "Render Remotion KOMBINASI kartun/animasi + footage Mixkit latar (seg 3/6/23) + maskot Bolt + subtitle Poppins Bold. Belum diupload ke YouTube — induk yang mengupload." || true
+          gh release upload "$TAG" tekno-masa-depan-run4-remotion/out/tekno-run4-1080p.mp4 --clobber
+
+  render-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip staging
+        run: unzip -q tekno-masa-depan-run4-remotion.zip && ls -la
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg (untuk verifikasi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Install dependencies Remotion
+        working-directory: tekno-masa-depan-run4-remotion
+        run: npm ci
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: tekno-masa-depan-run4-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+
+      - name: Decode aset biner (.b64 -> file asli)
+        run: |
+          cd tekno-masa-depan-run4-remotion/public
+          for p in $(find . -name '*.b64.part*' | sed 's/\.part[0-9]*$//' | sort -u); do cat $(ls $p.part* | sort) > "$p"; done
+          find . -name '*.b64' | while read f; do base64 -d "$f" > "${f%.b64}"; done
+          find . -type f | sort
+
+      - name: Render Short 1440x2560 (2K, ~130 dtk)
+        working-directory: tekno-masa-depan-run4-remotion
+        run: node render-short.mjs
+
+      - name: Verifikasi Short (1440x2560, durasi ~130 dtk, ada audio)
+        working-directory: tekno-masa-depan-run4-remotion
+        run: |
+          F=out/tekno-run4-short-2k.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "short: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "1440,2560" ]; then echo "ERROR: bukan 1440x2560 ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>118 && $DUR<143)}" || { echo "ERROR: durasi di luar 118-143 ($DUR)"; exit 1; }
+          ls -lh "$F"
+
+      - name: Terbitkan juga sebagai aset Release (agar bisa diunduh & diverifikasi)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh tekno-masa-depan-run4-remotion/out/tekno-run4-short-2k.mp4
+          TAG="tekno-run4-short-1"
+          gh release create "$TAG" --title "Tekno Masa Depan run4 — Short 2K (release 1)" --notes "Render Remotion KOMBINASI kartun/animasi + footage Mixkit latar (seg 3/6/23) + maskot Bolt + subtitle Poppins Bold. Belum diupload ke YouTube — induk yang mengupload." || true
+          gh release upload "$TAG" tekno-masa-depan-run4-remotion/out/tekno-run4-short-2k.mp4 --clobber
