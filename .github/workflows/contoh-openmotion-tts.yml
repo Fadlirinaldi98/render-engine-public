@@ -1,0 +1,33 @@
+name: Contoh OpenMotion TTS Ardi
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tts_openmotion.py", ".github/workflows/contoh-openmotion-tts.yml"]
+permissions:
+  contents: write
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg + edge-tts
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          pip install -q edge-tts
+      - name: Generate ArdiNeural lines
+        run: |
+          python3 tts_openmotion.py
+          ls -la ardi-line*.mp3 ardi-lines.json
+          cat ardi-lines.json
+      - name: Publish release with audio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete contoh-openmotion-tts --yes --cleanup-tag || true
+          gh release create contoh-openmotion-tts ardi-line0.mp3 ardi-line1.mp3 ardi-line2.mp3 ardi-line3.mp3 ardi-line4.mp3 ardi-line5.mp3 ardi-line6.mp3 ardi-line7.mp3 ardi-lines.json --title "Contoh OpenMotion TTS Ardi" --notes "ArdiNeural narration lines for contoh OpenMotion v3"
