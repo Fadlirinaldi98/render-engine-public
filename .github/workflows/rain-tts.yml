@@ -1,0 +1,21 @@
+name: rain-tts
+on:
+  push:
+    paths: ["rain-tts/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install edge-tts
+      - run: python rain-tts/tts.py
+      - run: zip -r rain-tts-audio.zip out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rain-tts-audio
+          files: rain-tts-audio.zip
