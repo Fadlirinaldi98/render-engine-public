@@ -46,7 +46,7 @@ jobs:
           cd dokumenter
           ls -lh "${{ matrix.slug }}".zip.part-*
           cat "${{ matrix.slug }}".zip.part-* > "${{ matrix.slug }}.zip"
-          grep "  ${{ matrix.slug }}\\.zip\\$" SHA256SUMS.txt | sha256sum -c -
+          sha256sum -c SHA256SUMS.txt
           cd ..
           mkdir -p proj
           unzip -q "dokumenter/${{ matrix.slug }}.zip" -d proj
