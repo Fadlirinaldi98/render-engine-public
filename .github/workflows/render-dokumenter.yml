@@ -1,0 +1,111 @@
+name: Render Dokumenter — Abyssal Earth Mariana (bukti jalur)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "dokumenter/RENDER_ME.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    name: ${{ matrix.slug }} ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {slug: abyssal-earth, mode: long, out: abyssal-earth-mariana-long.mp4, w: 1920, h: 1080, dur_min: 632, dur_max: 662}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg unzip
+          ffmpeg -version | head -1
+
+      - name: Gabungkan part zip + verifikasi SHA256 + ekstrak proyek
+        run: |
+          cd dokumenter
+          ls -lh "${{ matrix.slug }}".zip.part-*
+          cat "${{ matrix.slug }}".zip.part-* > "${{ matrix.slug }}.zip"
+          grep "  ${{ matrix.slug }}\\.zip\\$" SHA256SUMS.txt | sha256sum -c -
+          cd ..
+          mkdir -p proj
+          unzip -q "dokumenter/${{ matrix.slug }}.zip" -d proj
+          ls proj proj/src proj/public
+
+      - name: Install dependencies Remotion
+        working-directory: proj
+        run: npm install --no-audit --no-fund
+
+      - name: Pastikan browser headless Remotion terpasang
+        working-directory: proj
+        run: npx --yes -p @remotion/cli@4.0.549 remotion browser ensure
+
+      - name: Render stills QC dulu
+        working-directory: proj
+        run: node render.mjs stills
+
+      - name: Render long
+        working-directory: proj
+        run: node render.mjs long
+
+      - name: Verifikasi hasil render
+        working-directory: proj
+        run: |
+          F="out/${{ matrix.out }}"
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "${{ matrix.slug }}: ukuran=$WH audio=$AC durasi=$DUR"
+          if [ "$WH" != "${{ matrix.w }},${{ matrix.h }}" ]; then echo "ERROR: ukuran salah ($WH)"; exit 1; fi
+          if [ -z "$AC" ]; then echo "ERROR: tanpa audio"; exit 1; fi
+          awk "BEGIN{exit !($DUR>${{ matrix.dur_min }} && $DUR<${{ matrix.dur_max }})}" || { echo "ERROR: durasi di luar rentang ($DUR)"; exit 1; }
+          ls -lh "$F" out/*.png
+
+      - name: Buat upload copy maks 95 MB (bila master lebih besar)
+        working-directory: proj
+        run: |
+          F="out/${{ matrix.out }}"
+          U="${F%.mp4}-upload.mp4"
+          SIZE=$(stat -c%s "$F")
+          LIMIT=$((95*1024*1024))
+          if [ "$SIZE" -le "$LIMIT" ]; then
+            cp "$F" "$U"; echo "master sudah <=95MB, upload copy = salinan"
+          else
+            DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+            BV=$(awk "BEGIN{printf \"%d\", (95*8*1024/$DUR)-160}")
+            echo "re-encode upload copy: durasi=$DUR bitrate video=${BV}k"
+            ffmpeg -y -v error -i "$F" -c:v libx264 -preset medium -b:v "${BV}k" -maxrate "${BV}k" -bufsize "$((BV*2))k" -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$U"
+          fi
+          ls -lh out/
+
+      - name: Terbitkan sebagai aset Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="dokumenter-${{ matrix.slug }}-${{ matrix.mode }}"
+          gh release create "$TAG" --title "Dokumenter ${{ matrix.slug }} ${{ matrix.mode }}" --notes "Render Remotion dokumenter Abyssal Earth Mariana Trench (bukti jalur 13 Des 2026). Master + upload copy maks 95MB + stills QC." || true
+          gh release upload "$TAG" "proj/out/${{ matrix.out }}" --clobber
+          U="proj/out/${{ matrix.out }}"
+          gh release upload "$TAG" "${U%.mp4}-upload.mp4" --clobber
+          gh release upload "$TAG" proj/out/still-*.png --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
