@@ -1,0 +1,75 @@
+name: Render Gelombang 3B Inggris Curio Cosmic
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "gelombang3b/RENDER_ME.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    name: ${{ matrix.slug }} ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {slug: curio-vault, mode: long, out: curio-vault-long.mp4}
+          - {slug: curio-vault, mode: short, out: curio-vault-short.mp4}
+          - {slug: cosmic-frontier, mode: long, out: cosmic-frontier-facts-long.mp4}
+          - {slug: cosmic-frontier, mode: short, out: cosmic-frontier-facts-short.mp4}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bebaskan disk runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg unzip
+      - name: Gabung part + verifikasi + ekstrak
+        run: |
+          cd gelombang3b
+          cat "${{ matrix.slug }}".zip.b64.part-* | base64 -d > "${{ matrix.slug }}.zip"
+          grep "  ${{ matrix.slug }}\\.zip\$" SHA256SUMS.txt | sha256sum -c -
+          cd ..
+          mkdir -p proj final
+          unzip -q "gelombang3b/${{ matrix.slug }}.zip" -d proj
+          ls proj proj/src proj/public
+      - name: Install Remotion
+        working-directory: proj
+        run: npm install --no-audit --no-fund
+      - name: Render stills QC + video
+        working-directory: proj
+        run: |
+          node render.mjs stills
+          node render.mjs ${{ matrix.mode }}
+          ls -lh ../final
+      - name: Verifikasi + salinan upload
+        run: |
+          f="final/${{ matrix.out }}"
+          ffprobe -v error -show_entries stream=width,height,codec_name -show_entries format=duration,size -of default=noprint_wrappers=1 "$f"
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+          echo "duration=$dur"
+          if [ "${{ matrix.mode }}" = "long" ]; then
+            awk "BEGIN{exit !($dur>400 && $dur<900)}" || { echo "DURASI LONG DI LUAR 400-900"; exit 1; }
+          else
+            awk "BEGIN{exit !($dur>30 && $dur<70)}" || { echo "DURASI SHORT DI LUAR 30-70"; exit 1; }
+          fi
+          ffmpeg -y -v error -i "$f" -c:v libx264 -crf 23 -preset medium -c:a aac -b:a 128k -movflags +faststart "final/upload-${{ matrix.out }}"
+          for p in final/*.png; do mv "$p" "final/${{ matrix.slug }}-${{ matrix.mode }}-$(basename $p)"; done
+          ls -lh final
+      - name: Terbit aset ke Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view gelombang3-inggris >/dev/null 2>&1 || gh release create gelombang3-inggris --title "Gelombang 3 Inggris" --notes "Render hologram gelombang 3" || true
+          gh release upload gelombang3-inggris "final/upload-${{ matrix.out }}" final/*.png --clobber
