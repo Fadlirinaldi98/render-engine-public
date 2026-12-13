@@ -1,0 +1,2 @@
+Render Layar Kampung Bagian 16 - push ini memicu workflow render-layar-kampung-16.yml
+Paket: bagian16.zip.part-* (gabung -> bagian16.zip, verifikasi SHA256SUMS.txt)
