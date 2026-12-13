@@ -1,0 +1,93 @@
+name: Render Lembar Informasi lembar-informasi-video125 - Hologram (1080p + Short 2K)
+# Push lembar-informasi-video125-remotion.zip.part* ke root repo publik render-engine-public,
+# simpan file ini sebagai .github/workflows/render-lembar-informasi-video125.yml, lalu dispatch manual.
+on: [workflow_dispatch]
+permissions: {contents: write}
+jobs:
+  render-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip staging
+        run: cat lembar-informasi-video125-remotion.zip.part* > lembar-informasi-video125-remotion.zip && unzip -q lembar-informasi-video125-remotion.zip && ls -la
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install dependencies
+        working-directory: lembar-informasi-video125-remotion
+        run: npm ci
+      - name: Browser headless Remotion
+        working-directory: lembar-informasi-video125-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+      - name: Render
+        working-directory: lembar-informasi-video125-remotion
+        run: node render-long.mjs
+      - name: Verifikasi ffprobe
+        working-directory: lembar-informasi-video125-remotion
+        run: |
+          F=out/lembar-informasi-video125-1080p.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "ukuran=$WH audio=$AC durasi=$DUR"
+          [ "$WH" = "1920,1080" ] || { echo "ERROR ukuran $WH"; exit 1; }
+          [ -n "$AC" ] || { echo "ERROR tanpa audio"; exit 1; }
+          awk "BEGIN{exit !($DUR>631 && $DUR<721)}" || { echo "ERROR durasi $DUR"; exit 1; }
+          ls -lh "$F"
+      - name: Release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          ls -lh lembar-informasi-video125-remotion/out/lembar-informasi-video125-1080p.mp4
+          gh release create "lembar-informasi-video125-long-1" --title "Lembar Informasi lembar-informasi-video125 render-long" --notes "Render Remotion hologram 13 Des. Belum diupload YouTube - induk yang mengupload." || true
+          gh release upload "lembar-informasi-video125-long-1" lembar-informasi-video125-remotion/out/lembar-informasi-video125-1080p.mp4 --clobber
+
+  render-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip staging
+        run: cat lembar-informasi-video125-remotion.zip.part* > lembar-informasi-video125-remotion.zip && unzip -q lembar-informasi-video125-remotion.zip && ls -la
+      - name: Bebaskan disk runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force || true
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install dependencies
+        working-directory: lembar-informasi-video125-remotion
+        run: npm ci
+      - name: Browser headless Remotion
+        working-directory: lembar-informasi-video125-remotion
+        run: npx --yes -p @remotion/cli@4 remotion browser ensure
+      - name: Render
+        working-directory: lembar-informasi-video125-remotion
+        run: node render-short.mjs
+      - name: Verifikasi ffprobe
+        working-directory: lembar-informasi-video125-remotion
+        run: |
+          F=out/lembar-informasi-video125-short-2k.mp4
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "ukuran=$WH audio=$AC durasi=$DUR"
+          [ "$WH" = "1440,2560" ] || { echo "ERROR ukuran $WH"; exit 1; }
+          [ -n "$AC" ] || { echo "ERROR tanpa audio"; exit 1; }
+          awk "BEGIN{exit !($DUR>100 && $DUR<136)}" || { echo "ERROR durasi $DUR"; exit 1; }
+          ls -lh "$F"
+      - name: Release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          ls -lh lembar-informasi-video125-remotion/out/lembar-informasi-video125-short-2k.mp4
+          gh release create "lembar-informasi-video125-short-1" --title "Lembar Informasi lembar-informasi-video125 render-short" --notes "Render Remotion hologram 13 Des. Belum diupload YouTube - induk yang mengupload." || true
+          gh release upload "lembar-informasi-video125-short-1" lembar-informasi-video125-remotion/out/lembar-informasi-video125-short-2k.mp4 --clobber
