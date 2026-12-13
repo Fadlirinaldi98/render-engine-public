@@ -1,0 +1,82 @@
+name: Render Dunia Hewan Liar run7 — hologram (stills QC, long 1080p, Short 2K)
+# Paket: folder dunia-hewan-liar-run7/ berisi part zip dunia-hewan-liar-run7.zip.part-* di root repo.
+# Repo publik render-engine-public; dispatch manual oleh induk setelah push part + workflow ini.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stills-qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gabung part zip + unzip
+        run: |
+          cat dunia-hewan-liar-run7.zip.part-* > dunia-hewan-liar-run7.zip
+          unzip -q dunia-hewan-liar-run7.zip && ls dunia-hewan-liar-run7/remotion
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Install deps + browser
+        working-directory: dunia-hewan-liar-run7/remotion
+        run: |
+          npm install --no-audit --no-fund
+          npx --yes -p @remotion/cli@4 remotion browser ensure
+      - name: Render stills QC
+        working-directory: dunia-hewan-liar-run7/remotion
+        run: node render.mjs stills && ls -lh out/
+      - name: Release stills QC
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          TAG="dunia-hewan-liar-run7-stills-${{ github.run_number }}"
+          gh release create "$TAG" --title "Dunia Hewan Liar run7 — stills QC" --notes "Periksa stills sebelum render penuh." || true
+          gh release upload "$TAG" dunia-hewan-liar-run7/remotion/out/still-*.png --clobber
+  render:
+    needs: stills-qc
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bebaskan disk runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+      - name: Gabung part zip + unzip
+        run: |
+          cat dunia-hewan-liar-run7.zip.part-* > dunia-hewan-liar-run7.zip
+          unzip -q dunia-hewan-liar-run7.zip
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install deps + browser
+        working-directory: dunia-hewan-liar-run7/remotion
+        run: |
+          npm install --no-audit --no-fund
+          npx --yes -p @remotion/cli@4 remotion browser ensure
+      - name: Render long + Short
+        working-directory: dunia-hewan-liar-run7/remotion
+        run: node render.mjs long && node render.mjs short && ls -lh out/
+      - name: Verifikasi + salinan upload <=95 MB
+        working-directory: dunia-hewan-liar-run7/remotion
+        run: |
+          for spec in "out/long-1920x1080.mp4 1920,1080 600 900" "out/short-1440x2560.mp4 1440,2560 60 180"; do
+            set -- $spec; F=$1
+            WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+            DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+            AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+            echo "$F ukuran=$WH durasi=$DUR audio=$AC"
+            [ "$WH" = "$2" ] || { echo "ERROR ukuran $WH"; exit 1; }
+            [ -n "$AC" ] || { echo "ERROR tanpa audio"; exit 1; }
+            awk "BEGIN{exit !($DUR>$3 && $DUR<$4)}" || { echo "ERROR durasi $DUR"; exit 1; }
+          done
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/long-1920x1080.mp4)
+          BR=$(awk "BEGIN{printf \"%dk\", (90*8192/$DUR)-128}")
+          ffmpeg -y -v error -i out/long-1920x1080.mp4 -c:v libx264 -b:v $BR -maxrate $BR -bufsize $BR -c:a aac -b:a 128k out/long-upload-95mb.mp4
+          ls -lh out/
+      - name: Release hasil render
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          TAG="dunia-hewan-liar-run7-render-${{ github.run_number }}"
+          gh release create "$TAG" --title "Dunia Hewan Liar run7 — render long+Short" --notes "Long 1920x1080 + Short 1440x2560 + salinan upload <=95MB. Belum diupload ke YouTube." || true
+          gh release upload "$TAG" dunia-hewan-liar-run7/remotion/out/long-1920x1080.mp4 dunia-hewan-liar-run7/remotion/out/long-upload-95mb.mp4 dunia-hewan-liar-run7/remotion/out/short-1440x2560.mp4 --clobber
