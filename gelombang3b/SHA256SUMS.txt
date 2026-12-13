@@ -1,0 +1,2 @@
+0af76f654fb2aad94c59704bfb900207cee501c4aa923075ccf2ca3b2e358acb  curio-vault.zip
+a852c18629fb1254d9953b5fa795fde8f5a103279ec0f548b679dceef9f53fe5  cosmic-frontier.zip
