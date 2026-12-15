@@ -1,0 +1,32 @@
+name: Setup ffmpeg (cached static build)
+description: >-
+  ffmpeg + ffprobe siap pakai dari static build BtbN, disimpan di cache
+  Actions. Run berikutnya tinggal restore cache, tanpa apt-get install.
+
+runs:
+  using: composite
+  steps:
+    - name: Restore ffmpeg dari cache
+      id: cache-ffmpeg
+      uses: actions/cache@v4
+      with:
+        path: ~/ffmpeg-static
+        key: ffmpeg-static-btbn-linux64-gpl-v1
+
+    - name: Unduh ffmpeg static (hanya saat cache kosong)
+      if: steps.cache-ffmpeg.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/ffmpeg-static
+        curl -fL --retry 3 -o /tmp/ffmpeg.tar.xz \
+          "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz"
+        tar -xJf /tmp/ffmpeg.tar.xz -C ~/ffmpeg-static --strip-components=1
+        rm -f /tmp/ffmpeg.tar.xz
+        chmod +x ~/ffmpeg-static/bin/ffmpeg ~/ffmpeg-static/bin/ffprobe
+
+    - name: Aktifkan ffmpeg di PATH
+      shell: bash
+      run: |
+        echo "$HOME/ffmpeg-static/bin" >> "$GITHUB_PATH"
+        ~/ffmpeg-static/bin/ffmpeg -version | head -n1
+        ~/ffmpeg-static/bin/ffprobe -version | head -n1
