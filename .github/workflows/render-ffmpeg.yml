@@ -1,5 +1,12 @@
 name: Render Video (ffmpeg)
 
+# Upgrade 2026-12-16: render paralel maks 20 segmen (20 runner bersamaan)
+# + ffmpeg static dari cache (tanpa apt-get install tiap run).
+# Interface lama tetap sama: slug, visual_url, audio_url, format, make_release.
+# Visual di-loop mengikuti durasi audio, sama seperti scripts/render.sh lama.
+# Segmen dirender video-saja; audio asli ditempel utuh di job gabung,
+# jadi tidak ada celah/klik audio di sambungan segmen.
+
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +31,11 @@ on:
           - short-2k
           - short-1080p
         default: long-1080p
+      segments:
+        description: "Max parallel segments (1-20, auto-reduced for short audio)"
+        required: false
+        type: number
+        default: 20
       make_release:
         description: "Also publish result as a GitHub Release"
         required: false
@@ -34,9 +46,13 @@ permissions:
   contents: write
 
 jobs:
-  render:
+  siapkan:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.hitung.outputs.matrix }}
+      duration: ${{ steps.hitung.outputs.duration }}
+      segments: ${{ steps.hitung.outputs.segments }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,24 +64,167 @@ jobs:
             exit 1
           fi
 
-      - name: Install ffmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          ffmpeg -version | head -n1
-          ffprobe -version | head -n1
+      - name: Setup ffmpeg
+        uses: ./.github/actions/setup-ffmpeg
 
-      - name: Download inputs
+      - name: Download audio and plan segments
+        id: hitung
+        env:
+          AUDIO_URL: ${{ inputs.audio_url }}
+          MAX_SEGMENTS: ${{ inputs.segments }}
         run: |
-          curl -fL --retry 3 -o visual_in "${{ inputs.visual_url }}"
-          curl -fL --retry 3 -o audio_in "${{ inputs.audio_url }}"
-          ls -lh visual_in audio_in
+          curl -fL --retry 3 -o audio_in "$AUDIO_URL"
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 audio_in)
+          python3 - "$DUR" "$MAX_SEGMENTS" >> "$GITHUB_OUTPUT" <<'PYEOF'
+          import json, math, sys
+          dur = float(sys.argv[1])
+          max_seg = max(1, min(20, int(float(sys.argv[2]))))
+          # Tiap segmen minimal ~20 detik supaya overhead job tidak mendominasi.
+          seg = max(1, min(max_seg, int(dur // 20)))
+          total_frames = max(1, round(dur * 30))
+          seg_frames = math.ceil(total_frames / seg)
+          matrix = []
+          start = 0
+          i = 0
+          while start < total_frames:
+              frames = min(seg_frames, total_frames - start)
+              matrix.append({"i": i, "start_frame": start, "frames": frames})
+              start += frames
+              i += 1
+          print(f"duration={dur}")
+          print(f"segments={len(matrix)}")
+          print("matrix=" + json.dumps({"include": matrix}))
+          PYEOF
+          echo "Durasi audio: ${DUR}s"
 
-      - name: Render
+  render-segmen:
+    needs: siapkan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.siapkan.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup ffmpeg
+        uses: ./.github/actions/setup-ffmpeg
+
+      - name: Render segment ${{ matrix.i }}
+        env:
+          VISUAL_URL: ${{ inputs.visual_url }}
+          FORMAT: ${{ inputs.format }}
+          SEG_I: ${{ matrix.i }}
+          START_FRAME: ${{ matrix.start_frame }}
+          FRAMES: ${{ matrix.frames }}
         run: |
-          chmod +x scripts/render.sh
-          bash scripts/render.sh visual_in audio_in "${{ inputs.format }}" "${{ inputs.slug }}.mp4"
-          ls -lh "${{ inputs.slug }}.mp4"
+          curl -fL --retry 3 -o visual_in "$VISUAL_URL"
+          case "$FORMAT" in
+            long-1080p)  W=1920; H=1080 ;;
+            short-2k)    W=1440; H=2560 ;;
+            short-1080p) W=1080; H=1920 ;;
+            *) echo "Unknown format: $FORMAT" >&2; exit 1 ;;
+          esac
+          VF="scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,format=yuv420p"
+          OUT=$(printf 'seg-%02d.mp4' "$SEG_I")
+          if file visual_in | grep -qiE 'image|JPEG|PNG'; then
+            ffmpeg -y -loop 1 -framerate 30 -i visual_in \
+              -vf "$VF" -frames:v "$FRAMES" \
+              -c:v libx264 -preset veryfast -crf 18 \
+              -g 60 -keyint_min 60 -sc_threshold 0 -an "$OUT"
+          else
+            VDUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 visual_in)
+            OFFSET=$(python3 -c "print(($START_FRAME / 30) % $VDUR)")
+            echo "Segmen $SEG_I: mulai frame $START_FRAME, offset visual ${OFFSET}s dari durasi visual ${VDUR}s"
+            ffmpeg -y -stream_loop -1 -ss "$OFFSET" -i visual_in \
+              -vf "$VF" -frames:v "$FRAMES" \
+              -c:v libx264 -preset veryfast -crf 18 \
+              -g 60 -keyint_min 60 -sc_threshold 0 -an "$OUT"
+          fi
+          ls -lh "$OUT"
+          ffprobe -v error -select_streams v:0 \
+            -show_entries stream=width,height,nb_frames \
+            -show_entries format=duration -of default=noprint_wrappers=1 "$OUT"
+
+      - name: Upload segment
+        uses: actions/upload-artifact@v4
+        with:
+          name: seg-${{ matrix.i }}
+          path: seg-*.mp4
+          retention-days: 1
+
+  gabung:
+    needs: [siapkan, render-segmen]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup ffmpeg
+        uses: ./.github/actions/setup-ffmpeg
+
+      - name: Download segments
+        uses: actions/download-artifact@v4
+        with:
+          pattern: seg-*
+          path: segs
+          merge-multiple: true
+
+      - name: Join segments and attach audio
+        env:
+          AUDIO_URL: ${{ inputs.audio_url }}
+          FORMAT: ${{ inputs.format }}
+          SLUG: ${{ inputs.slug }}
+          DUR: ${{ needs.siapkan.outputs.duration }}
+          SEGMENTS: ${{ needs.siapkan.outputs.segments }}
+        run: |
+          ls -lh segs/
+          COUNT=$(ls segs/seg-*.mp4 | wc -l)
+          if [ "$COUNT" -ne "$SEGMENTS" ]; then
+            echo "Segmen tidak lengkap: dapat $COUNT, harusnya $SEGMENTS" >&2
+            exit 1
+          fi
+          for f in $(ls segs/seg-*.mp4 | sort); do
+            echo "file '$PWD/$f'" >> list.txt
+          done
+          cat list.txt
+          curl -fL --retry 3 -o audio_in "$AUDIO_URL"
+          ffmpeg -y -f concat -safe 0 -i list.txt -i audio_in \
+            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k \
+            -t "$DUR" -movflags +faststart "$SLUG.mp4"
+          ls -lh "$SLUG.mp4"
+
+      - name: Verify output
+        env:
+          FORMAT: ${{ inputs.format }}
+          SLUG: ${{ inputs.slug }}
+          DUR: ${{ needs.siapkan.outputs.duration }}
+        run: |
+          case "$FORMAT" in
+            long-1080p)  W=1920; H=1080 ;;
+            short-2k)    W=1440; H=2560 ;;
+            short-1080p) W=1080; H=1920 ;;
+          esac
+          ffprobe -v error -show_entries stream=codec_type,width,height \
+            -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 "$SLUG.mp4"
+          OW=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 "$SLUG.mp4")
+          OH=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$SLUG.mp4")
+          OD=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$SLUG.mp4")
+          if [ "$OW" -ne "$W" ] || [ "$OH" -ne "$H" ]; then
+            echo "Resolusi salah: ${OW}x${OH}, harusnya ${W}x${H}" >&2
+            exit 1
+          fi
+          python3 -c "
+          import sys
+          od, dur = float('$OD'), float('$DUR')
+          if abs(od - dur) > 0.5:
+              print(f'Durasi salah: {od}s vs audio {dur}s', file=sys.stderr); sys.exit(1)
+          print(f'Verifikasi lolos: ${W}x${H}, durasi {od}s (audio {dur}s)')
+          "
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -81,5 +240,5 @@ jobs:
         run: |
           gh release create "${{ inputs.slug }}" "${{ inputs.slug }}.mp4" \
             --title "${{ inputs.slug }}" \
-            --notes "Rendered by Render Video (ffmpeg) workflow, format ${{ inputs.format }}." \
+            --notes "Rendered by Render Video (ffmpeg) workflow, format ${{ inputs.format }}, ${{ needs.siapkan.outputs.segments }} parallel segments." \
           || gh release upload "${{ inputs.slug }}" "${{ inputs.slug }}.mp4" --clobber
