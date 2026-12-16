@@ -1,0 +1,98 @@
+name: Render Jelajah Fakta run8 — hologram (stills QC, long 1080p, Short 2K)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stills-qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gabung part base64 + unzip
+        run: |
+          cat jelajah-fakta-run8.zip.b64.part-* | base64 -d > jelajah-fakta-run8.zip
+          unzip -q jelajah-fakta-run8.zip && ls jelajah-fakta-run8/remotion
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Install deps + browser
+        working-directory: jelajah-fakta-run8/remotion
+        run: |
+          npm install --no-audit --no-fund
+          npx --yes -p @remotion/cli@4 remotion browser ensure
+      - name: Render stills QC (1 per segmen)
+        working-directory: jelajah-fakta-run8/remotion
+        run: node render.mjs stills && ls -lh out/
+      - name: Release stills QC
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          TAG="jelajah-fakta-run8-stills-${{ github.run_number }}"
+          gh release create "$TAG" --title "Jelajah Fakta run8 — stills QC" --notes "Stills per segmen long+Short." || true
+          gh release upload "$TAG" jelajah-fakta-run8/remotion/out/still-*.png --clobber
+  render:
+    needs: stills-qc
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: long
+            file: long-1920x1080.mp4
+            wh: "1920,1080"
+            min: "300"
+            max: "900"
+          - mode: short
+            file: short-1440x2560.mp4
+            wh: "1440,2560"
+            min: "45"
+            max: "180"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bebaskan disk runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+      - name: Gabung part base64 + unzip
+        run: |
+          cat jelajah-fakta-run8.zip.b64.part-* | base64 -d > jelajah-fakta-run8.zip
+          unzip -q jelajah-fakta-run8.zip
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Setup ffmpeg (cache static BtbN)
+        uses: ./.github/actions/setup-ffmpeg
+      - name: Install deps + browser
+        working-directory: jelajah-fakta-run8/remotion
+        run: |
+          npm install --no-audit --no-fund
+          npx --yes -p @remotion/cli@4 remotion browser ensure
+      - name: Render ${{ matrix.mode }}
+        working-directory: jelajah-fakta-run8/remotion
+        run: node render.mjs ${{ matrix.mode }} && ls -lh out/
+      - name: Verifikasi ffprobe + silencedetect + salinan upload
+        working-directory: jelajah-fakta-run8/remotion
+        run: |
+          F="out/${{ matrix.file }}"
+          WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$F")
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$F" | head -1)
+          echo "$F ukuran=$WH durasi=$DUR audio=$AC"
+          [ "$WH" = "${{ matrix.wh }}" ] || { echo "ERROR ukuran $WH"; exit 1; }
+          [ -n "$AC" ] || { echo "ERROR tanpa audio"; exit 1; }
+          awk "BEGIN{exit !($DUR>${{ matrix.min }} && $DUR<${{ matrix.max }})}" || { echo "ERROR durasi $DUR"; exit 1; }
+          ffmpeg -i "$F" -af silencedetect=noise=-45dB:d=2.5 -f null - 2>&1 | grep -E "silence_(start|end)" || echo "silencedetect: tidak ada hening"
+          if [ "${{ matrix.mode }}" = "long" ]; then
+            BR=$(awk "BEGIN{printf \"%dk\", (90*8192/$DUR)-128}")
+            ffmpeg -y -v error -i "$F" -c:v libx264 -b:v $BR -maxrate $BR -bufsize $BR -c:a aac -b:a 128k out/long-upload-95mb.mp4
+          fi
+          ls -lh out/
+      - name: Release hasil render ${{ matrix.mode }}
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          TAG="jelajah-fakta-run8-${{ matrix.mode }}-${{ github.run_number }}"
+          gh release create "$TAG" --title "Jelajah Fakta run8 — render ${{ matrix.mode }}" --notes "Render run8. Belum diupload ke YouTube." || true
+          if [ "${{ matrix.mode }}" = "long" ]; then
+            gh release upload "$TAG" jelajah-fakta-run8/remotion/out/long-1920x1080.mp4 jelajah-fakta-run8/remotion/out/long-upload-95mb.mp4 --clobber
+          else
+            gh release upload "$TAG" jelajah-fakta-run8/remotion/out/short-1440x2560.mp4 --clobber
+          fi
