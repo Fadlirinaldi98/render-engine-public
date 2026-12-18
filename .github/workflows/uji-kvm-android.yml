@@ -22,4 +22,9 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          script: adb shell getprop ro.build.version.release
+          script: adb shell getprop ro.build.version.release && adb shell wm size && adb exec-out screencap -p > screenshot-android.png && ls -l screenshot-android.png
+      - name: Upload screenshot Android
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-android
+          path: screenshot-android.png
